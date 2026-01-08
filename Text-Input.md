@@ -82,6 +82,48 @@ await PressKeys(KeyCode.LeftControl, KeyCode.A);  // Select all
 await TextInput(Search.ByAdjacent("Name:"), "New Name");  // Type (replaces selection)
 ```
 
+## Keyboard Input
+
+### PressKey
+
+Press a single key:
+
+```csharp
+// By KeyCode
+await PressKey(KeyCode.Escape);
+await PressKey(KeyCode.Space);
+await PressKey(KeyCode.Return);
+
+// By character
+await PressKey('a');
+await PressKey('Z');
+
+// By key name
+await PressKey("enter");
+await PressKey("space");
+```
+
+### PressKey on Element
+
+Focus an element and press a key:
+
+```csharp
+// Focus input field and press key
+await PressKey(KeyCode.Delete, Search.ByName("TextInput"));
+await PressKey(KeyCode.Tab, Search.ByAdjacent("Username:"));
+```
+
+### PressKeys (String)
+
+Type a string of characters:
+
+```csharp
+// Type text character by character
+await PressKeys("Hello World!");
+```
+
+This is lower-level than `TextInput` - it doesn't focus an input field first.
+
 ## Form Examples
 
 ### Login Form
@@ -110,18 +152,25 @@ await Click("Register");
 await TextInput(Search.ByName("SearchInput"), "search term", submit: true);
 ```
 
-## Keyboard Input
-
-For direct key presses without input fields:
+### Keyboard Shortcuts
 
 ```csharp
-// Single key
-await PressKey(KeyCode.Escape);
-await PressKey(KeyCode.Space);
+// Save (Ctrl+S)
+await PressKey(KeyCode.LeftControl);
+await PressKey(KeyCode.S);
 
-// Multiple keys (chord)
-await PressKeys(KeyCode.LeftControl, KeyCode.S);  // Ctrl+S
-await PressKeys(KeyCode.LeftControl, KeyCode.LeftShift, KeyCode.P);  // Ctrl+Shift+P
+// Copy (Ctrl+C) - note: use single key presses in sequence
+await PressKey(KeyCode.LeftControl);
+await PressKey(KeyCode.C);
+```
+
+### Game Controls
+
+```csharp
+// Press movement keys
+await PressKey(KeyCode.W);  // Forward
+await PressKey(KeyCode.Space);  // Jump
+await PressKey(KeyCode.Escape);  // Pause menu
 ```
 
 ## Supported Components

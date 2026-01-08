@@ -13,8 +13,21 @@ await Pinch("ZoomableImage", 0.5f);
 // Pinch out (zoom in) - scale > 1
 await Pinch("MapView", 2.0f);
 
-// With custom finger distance
-await Pinch("Photo", 1.5f, fingerDistance: 100f);
+// With custom finger distance (percentage of screen height)
+await Pinch("Photo", 1.5f, fingerDistance: 0.1f);
+```
+
+### Pinch Overloads
+
+```csharp
+// On specific element
+await Pinch(Search search, float scale, float duration = 0.5f, float fingerDistance = 0.05f);
+
+// At screen center
+await Pinch(float scale, float duration = 0.5f, float fingerDistance = 0.05f);
+
+// At specific screen position (percentages 0-1)
+await PinchAt(float xPercent, float yPercent, float scale, float duration = 0.5f, float fingerDistance = 0.05f);
 ```
 
 ## Rotate
@@ -29,7 +42,49 @@ await Rotate("RotatableObject", 45f);
 await Rotate("Dial", -90f);
 
 // With custom parameters
-await Rotate("Compass", 180f, fingerDistance: 80f, duration: 1f);
+await Rotate("Compass", 180f, fingerDistance: 0.1f, duration: 1f);
+```
+
+### Rotate Overloads
+
+```csharp
+// On specific element
+await Rotate(Search search, float degrees, float duration = 0.5f, float fingerDistance = 0.05f);
+
+// At screen center
+await Rotate(float degrees, float duration = 0.5f, float fingerDistance = 0.05f);
+
+// At specific screen position (percentages 0-1)
+await RotateAt(float xPercent, float yPercent, float degrees, float duration = 0.5f, float fingerDistance = 0.05f);
+```
+
+## Swipe
+
+Single-finger swipe gesture:
+
+```csharp
+// Swipe on element
+await Swipe("Card", SwipeDirection.Left);
+await Swipe("Page", SwipeDirection.Up);
+
+// At screen center
+await Swipe(SwipeDirection.Right, distance: 0.3f);
+
+// At specific position
+await SwipeAt(0.5f, 0.5f, SwipeDirection.Down, distance: 0.2f);
+```
+
+### Swipe Overloads
+
+```csharp
+// On specific element
+await Swipe(Search search, SwipeDirection direction, float distance = 0.2f, float duration = 0.3f);
+
+// At screen center
+await Swipe(SwipeDirection direction, float distance = 0.2f, float duration = 0.3f);
+
+// At specific screen position
+await SwipeAt(float xPercent, float yPercent, SwipeDirection direction, float distance = 0.2f, float duration = 0.3f);
 ```
 
 ## TwoFingerSwipe
@@ -37,15 +92,50 @@ await Rotate("Compass", 180f, fingerDistance: 80f, duration: 1f);
 Swipe with two fingers:
 
 ```csharp
-// Two-finger swipe left
+// Two-finger swipe on element
 await TwoFingerSwipe("ScrollArea", SwipeDirection.Left);
 
-// Two-finger swipe up
-await TwoFingerSwipe("Page", SwipeDirection.Up);
+// At screen center
+await TwoFingerSwipe(SwipeDirection.Up);
 
-// With custom spacing
-await TwoFingerSwipe("Panel", SwipeDirection.Right, fingerSpacing: 50f);
+// At specific position
+await TwoFingerSwipeAt(0.5f, 0.5f, SwipeDirection.Right);
 ```
+
+### TwoFingerSwipe Overloads
+
+```csharp
+// On specific element
+await TwoFingerSwipe(Search search, SwipeDirection direction, float distance = 0.2f, float duration = 0.3f, float fingerSpacing = 0.03f);
+
+// At screen center
+await TwoFingerSwipe(SwipeDirection direction, float distance = 0.2f, float duration = 0.3f, float fingerSpacing = 0.03f);
+
+// At specific screen position
+await TwoFingerSwipeAt(float xPercent, float yPercent, SwipeDirection direction, float distance = 0.2f, float duration = 0.3f, float fingerSpacing = 0.03f);
+```
+
+## Position-Based Gestures (*At methods)
+
+For gestures at arbitrary screen positions without targeting an element:
+
+```csharp
+// Pinch at top-right quadrant
+await PinchAt(0.75f, 0.75f, 2.0f);
+
+// Rotate at bottom-left
+await RotateAt(0.25f, 0.25f, 90f);
+
+// Swipe from center of screen
+await SwipeAt(0.5f, 0.5f, SwipeDirection.Left);
+
+// Two-finger swipe at custom position
+await TwoFingerSwipeAt(0.5f, 0.3f, SwipeDirection.Up);
+```
+
+Position parameters use percentages (0-1):
+- `xPercent`: 0 = left edge, 1 = right edge
+- `yPercent`: 0 = bottom edge, 1 = top edge
 
 ## Gesture Parameters
 
@@ -53,9 +143,10 @@ await TwoFingerSwipe("Panel", SwipeDirection.Right, fingerSpacing: 50f);
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `fingerDistance` | float | 100 | Starting distance between fingers (pixels) |
-| `fingerSpacing` | float | 50 | Spacing between fingers for swipes (pixels) |
+| `fingerDistance` | float | 0.05 | Distance of fingers from center as % of screen height |
+| `fingerSpacing` | float | 0.03 | Spacing between fingers for swipes as % of screen height |
 | `duration` | float | 0.5 | Gesture duration in seconds |
+| `distance` | float | 0.2 | Swipe distance as % of screen |
 
 ### Pinch Parameters
 
@@ -129,11 +220,22 @@ await Pinch("ProductModel", 1.5f);
 await TwoFingerSwipe("MainView", SwipeDirection.Right);
 ```
 
+### Gestures Without Target Element
+
+```csharp
+// Full-screen pinch zoom (no specific element)
+await PinchAt(0.5f, 0.5f, 2.0f);
+
+// Rotate at arbitrary position
+await RotateAt(0.5f, 0.5f, 45f);
+```
+
 ## Gesture Coordinates
 
 Gestures are performed at the center of the target element:
 - UI elements: Center of RectTransform bounds in screen space
 - 3D objects: World position projected to screen space
+- *At methods: Screen position from percentages
 
 ## Related Pages
 

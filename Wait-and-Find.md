@@ -55,22 +55,87 @@ await Wait(Search.ByText("Ready"), seconds: 30);
 await Wait("Success!");
 ```
 
-### Wait Variations
+### Wait Fixed Time
 
 ```csharp
-// Wait fixed time
+// Wait fixed duration
 await Wait(seconds: 2);
-
-// Wait for condition
-await Wait(Search.ByText("Submit").With<Button>(b => b.interactable), seconds: 15);
-
-// Wait for element to have specific state
-await Wait(
-    Search.ByName("ProgressBar")
-        .With<Slider>(s => s.value >= 1f),
-    seconds: 60
-);
+await Wait(seconds: 0.5f);
 ```
+
+## WaitFor
+
+Wait for a custom condition to become true:
+
+```csharp
+// Wait for custom condition
+await WaitFor(() => someValue > threshold, seconds: 30, description: "value to exceed threshold");
+
+// Wait for component state
+await WaitFor(() => player.health > 0, seconds: 60, description: "player to respawn");
+
+// Wait for scene state
+await WaitFor(() => GameManager.Instance.IsReady, seconds: 30);
+```
+
+### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `condition` | Func<bool> | required | Condition to wait for |
+| `seconds` | float | `60` | Timeout in seconds |
+| `description` | string | `"condition"` | Description for error message |
+
+## SceneChange
+
+Wait for a scene change to occur:
+
+```csharp
+// Wait for any scene change (up to 30 seconds)
+await SceneChange();
+
+// Custom timeout
+await SceneChange(seconds: 60);
+
+// With recent threshold (how recently scene must have changed)
+await SceneChange(seconds: 30, recentThreshold: 1f);
+```
+
+Useful after triggering scene loads:
+
+```csharp
+await Click("Start Game");
+await SceneChange(seconds: 30);
+await Wait(Search.ByName("GameplayUI"));
+```
+
+## WaitFramerate
+
+Wait for the game to reach a target framerate:
+
+```csharp
+// Wait for 30 FPS average
+await WaitFramerate(averageFps: 30);
+
+// With custom sample duration and timeout
+await WaitFramerate(averageFps: 60, sampleDuration: 3f, timeout: 120f);
+```
+
+Useful for performance testing:
+
+```csharp
+// Ensure scene is loaded and running smoothly
+await Wait(Search.ByName("GameplayUI"));
+await WaitFramerate(30, sampleDuration: 2f, timeout: 60f);
+```
+
+### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `averageFps` | int | required | Target average FPS |
+| `sampleDuration` | float | `2` | Seconds to sample framerate |
+| `timeout` | float | `60` | Max seconds to wait |
 
 ## Common Patterns
 
@@ -78,6 +143,7 @@ await Wait(
 
 ```csharp
 await Click("StartGame");
+await SceneChange(seconds: 30);
 await Wait(Search.ByName("GameplayUI"), seconds: 30);
 ```
 
@@ -87,10 +153,7 @@ await Wait(Search.ByName("GameplayUI"), seconds: 30);
 await Click("FetchData");
 await Wait(Search.ByName("DataLoaded"), seconds: 10);
 // Or wait for loading indicator to disappear
-await Wait(
-    Search.ByName("LoadingSpinner").IncludeInactive(),
-    seconds: 10
-);
+await WaitFor(() => !loadingSpinner.activeInHierarchy, seconds: 10);
 ```
 
 ### Wait for Animation
@@ -138,6 +201,16 @@ await Wait(Search.ByName("ListItem_*"), seconds: 10);
 
 // Get all items
 var items = await FindAll<Transform>(Search.ByName("ListItem_*"));
+```
+
+### Wait for Game State
+
+```csharp
+// Wait for player to be ready
+await WaitFor(() => Player.Instance != null && Player.Instance.IsReady, seconds: 30);
+
+// Wait for level to load
+await WaitFor(() => LevelManager.CurrentLevel != null, seconds: 60, description: "level to load");
 ```
 
 ## Timeout Behavior

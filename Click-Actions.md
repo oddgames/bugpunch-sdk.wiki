@@ -16,13 +16,52 @@ await Click(Search.ByName("SubmitButton"));
 await Click(Search.ByText("Continue"));
 ```
 
+### Click Overloads
+
+```csharp
+// On element with options
+await Click(Search search, bool throwIfMissing = true, float searchTime = 10, int repeat = 0, int index = 0);
+
+// At screen center
+await Click();
+
+// At screen position (percentages 0-1)
+await ClickAt(float xPercent, float yPercent);
+```
+
+## ClickAt
+
+Click at a specific screen position:
+
+```csharp
+// Click at screen center
+await ClickAt(0.5f, 0.5f);
+
+// Click at top-right corner
+await ClickAt(0.9f, 0.9f);
+
+// Click at bottom-left
+await ClickAt(0.1f, 0.1f);
+```
+
+Position parameters use percentages (0-1):
+- `xPercent`: 0 = left edge, 1 = right edge
+- `yPercent`: 0 = bottom edge, 1 = top edge
+
 ## DoubleClick
 
 Double-click an element:
 
 ```csharp
+// On element
 await DoubleClick("ListItem");
 await DoubleClick(Search.ByName("FileEntry"));
+
+// At screen center
+await DoubleClick();
+
+// At screen position
+await DoubleClickAt(0.5f, 0.5f);
 ```
 
 ## Hold
@@ -44,6 +83,12 @@ Click the first matching element from multiple searches:
 ```csharp
 // Click whichever appears first: "OK", "Confirm", or "Accept"
 await ClickAny("OK", "Confirm", "Accept");
+
+// With options
+await ClickAny(new[] { "OK", "Cancel" }, throwIfMissing: true, seconds: 5);
+
+// Using Search
+await ClickAny(Search.ByText("*Continue*"), seconds: 10);
 ```
 
 ## ClickDropdown
@@ -87,13 +132,38 @@ await Click("Item", index: 2);
 await Click("Option", index: 0);
 ```
 
-## Click with Wait
+## Repeat Clicks
+
+Click multiple times:
+
+```csharp
+// Click 5 times
+await Click("IncrementButton", repeat: 5);
+```
+
+## Click with Timeout
 
 All click methods automatically wait for the element to be found. Customize the timeout:
 
 ```csharp
 // Wait up to 10 seconds for element to appear
-await Click("DynamicButton", timeout: 10);
+await Click(Search.ByText("DynamicButton"), searchTime: 10);
+```
+
+## Scroll
+
+Scroll wheel input:
+
+```csharp
+// Scroll on element
+await Scroll("ScrollView", delta: -120);  // Scroll down
+await Scroll("ScrollView", delta: 120);   // Scroll up
+
+// At screen center
+await Scroll(delta: -120);
+
+// At screen position
+await ScrollAt(0.5f, 0.5f, delta: -120);
 ```
 
 ## Conditional Clicks
@@ -136,6 +206,29 @@ await Click("Confirm");
 await ClickDropdown("Country", "United States");
 await Click(Search.ByText("I agree to the terms"));  // Toggle
 await Click("Submit");
+```
+
+### List Item Selection
+
+```csharp
+// Double-click to open
+await DoubleClick("Document_1");
+
+// Or click specific index
+await Click("ListItem", index: 2);
+```
+
+### Position-Based Clicking
+
+```csharp
+// Click center of screen
+await ClickAt(0.5f, 0.5f);
+
+// Click in grid pattern
+await ClickAt(0.25f, 0.75f);  // Top-left quadrant
+await ClickAt(0.75f, 0.75f);  // Top-right quadrant
+await ClickAt(0.25f, 0.25f);  // Bottom-left quadrant
+await ClickAt(0.75f, 0.25f);  // Bottom-right quadrant
 ```
 
 ## Related Pages

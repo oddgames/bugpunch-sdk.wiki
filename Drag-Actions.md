@@ -17,6 +17,31 @@ await Drag(Search.ByName("ScrollContent"), new Vector2(0, -100));
 await Drag("Slider", new Vector2(100, 0), duration: 0.5f);
 ```
 
+### Drag Overloads
+
+```csharp
+// On specific element
+await Drag(Search search, Vector2 direction, float duration = 0.5f);
+
+// At screen center
+await Drag(Vector2 direction, float duration = 0.5f);
+
+// At specific screen position (percentages 0-1)
+await DragAt(float xPercent, float yPercent, Vector2 direction, float duration = 0.5f);
+```
+
+## DragAt
+
+Drag from a specific screen position:
+
+```csharp
+// Drag from center of screen
+await DragAt(0.5f, 0.5f, new Vector2(100, 0), duration: 0.5f);
+
+// Drag from top-left quadrant
+await DragAt(0.25f, 0.75f, new Vector2(0, -200), duration: 0.3f);
+```
+
 ## DragTo
 
 Drag one element to another:
@@ -63,14 +88,17 @@ await DragSlider(Search.ByName("ProgressSlider"), 0f, 1f);
 Scroll wheel input on an element:
 
 ```csharp
-// Scroll down
-await Scroll("ScrollView", new Vector2(0, -120));
+// Scroll down (on element)
+await Scroll("ScrollView", delta: -120);
 
 // Scroll up
-await Scroll("ContentList", new Vector2(0, 120));
+await Scroll("ContentList", delta: 120);
 
-// Horizontal scroll
-await Scroll("HorizontalList", new Vector2(-120, 0));
+// At screen center
+await Scroll(delta: -120);
+
+// At screen position
+await ScrollAt(0.5f, 0.5f, delta: -120);
 ```
 
 ## Swipe
@@ -86,6 +114,12 @@ await Swipe("Page", SwipeDirection.Down);
 
 // With custom distance (percentage of screen)
 await Swipe("Gallery", SwipeDirection.Left, distance: 0.5f);
+
+// At screen center
+await Swipe(SwipeDirection.Left, distance: 0.3f);
+
+// At specific position
+await SwipeAt(0.5f, 0.5f, SwipeDirection.Down);
 ```
 
 ## Practical Examples
@@ -104,9 +138,9 @@ await DragTo("UselessItem", "TrashCan");
 
 ```csharp
 // Scroll down through a list
-await Scroll("ItemList", new Vector2(0, -200));
+await Scroll("ItemList", delta: -200);
 await Wait(0.5f);  // Wait for scroll to settle
-await Scroll("ItemList", new Vector2(0, -200));
+await Scroll("ItemList", delta: -200);
 ```
 
 ### Card Swiping
@@ -132,6 +166,16 @@ await DragSlider("Volume", 0.5f, 0.75f);  // Fine-tune with drag
 await Drag("ListItem_3", new Vector2(0, -100));
 ```
 
+### Position-Based Dragging
+
+```csharp
+// Drag from center without targeting element
+await DragAt(0.5f, 0.5f, new Vector2(200, 0));
+
+// Drag between arbitrary positions
+await DragFromTo(new Vector2(100, 400), new Vector2(500, 400));
+```
+
 ## Parameters Reference
 
 ### Drag
@@ -153,7 +197,7 @@ await Drag("ListItem_3", new Vector2(0, -100));
 |-----------|------|-------------|
 | `search` | Search/string | Element to swipe |
 | `direction` | SwipeDirection | Left, Right, Up, Down |
-| `distance` | float | Swipe distance as screen percentage (default: 0.3) |
+| `distance` | float | Swipe distance as screen percentage (default: 0.2) |
 
 ## Related Pages
 

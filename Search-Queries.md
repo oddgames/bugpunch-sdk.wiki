@@ -23,13 +23,12 @@ await Click(Search.ByPath("*/Menu/Buttons/*"));
 | `Search.ByName(pattern)` | Match by GameObject name |
 | `Search.ByText(pattern)` | Match by Text/TMP_Text content |
 | `Search.ByType<T>()` | Match by component type |
-| `Search.ByType(typeName)` | Match by component type name |
+| `Search.ByType(typeName)` | Match by component type name (string) |
 | `Search.BySprite(pattern)` | Match by sprite name in Image/SpriteRenderer |
 | `Search.ByPath(pattern)` | Match by hierarchy path |
 | `Search.ByTag(tag)` | Match by GameObject tag |
 | `Search.ByAdjacent(text, direction)` | Match interactable adjacent to text label |
 | `Search.ByAny(pattern)` | Match name, text, sprite, or path |
-| `Search.Where(predicate)` | Match by custom predicate |
 
 ## Wildcard Patterns
 
@@ -59,6 +58,37 @@ await Click("Play");
 await Click(Search.ByText("Play"));
 ```
 
+## Additional Search Methods
+
+### BySprite
+
+Find elements by their sprite name:
+
+```csharp
+// Find Image or SpriteRenderer by sprite name
+await Click(Search.BySprite("icon_settings"));
+await Click(Search.BySprite("*_selected"));
+```
+
+### ByTag
+
+Find GameObjects by Unity tag:
+
+```csharp
+// Find by exact tag
+await Click(Search.ByTag("Player"));
+await Click(Search.ByTag("Enemy"));
+```
+
+### ByAny
+
+Match against name, text, sprite, or path:
+
+```csharp
+// Find by any matching criteria
+await Click(Search.ByAny("Settings"));  // Matches name OR text OR sprite OR path
+```
+
 ## Chaining Methods
 
 Combine multiple conditions:
@@ -75,6 +105,36 @@ await Click(Search.ByText("OK").HasParent("DialogPanel"));
 ```
 
 See [[Search Chaining]] for more details.
+
+## Negation with Not
+
+Negate conditions using the `Not` property:
+
+```csharp
+// Find button NOT in settings panel
+await Click(
+    Search.ByType<Button>()
+        .Not.HasAncestor("SettingsPanel")
+);
+
+// Find slider that is NOT at max value
+var slider = await Find<Slider>(
+    Search.ByType<Slider>()
+        .Not.With<Slider>(s => s.value >= 1f)
+);
+```
+
+## Custom Predicates
+
+Use `WithPredicate` for custom GameObject-level conditions:
+
+```csharp
+// Custom condition on GameObject
+await Click(
+    Search.ByType<Button>()
+        .WithPredicate(go => go.layer == LayerMask.NameToLayer("UI"))
+);
+```
 
 ## Availability Filtering
 
