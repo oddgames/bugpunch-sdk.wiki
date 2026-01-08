@@ -126,13 +126,19 @@ var slider = await Find<Slider>(
 
 ## Custom Predicates
 
-Use `WithPredicate` for custom GameObject-level conditions:
+Use `With` for custom GameObject-level conditions:
 
 ```csharp
 // Custom condition on GameObject
 await Click(
     Search.ByType<Button>()
-        .WithPredicate(go => go.layer == LayerMask.NameToLayer("UI"))
+        .With(go => go.layer == LayerMask.NameToLayer("UI"))
+);
+
+// Component predicate (typed)
+await Click(
+    Search.ByType<Button>()
+        .With<Button>(b => b.interactable)
 );
 ```
 
