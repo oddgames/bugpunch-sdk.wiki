@@ -8,7 +8,7 @@ A UI automation testing framework for Unity projects.
 
 Add to your `Packages/manifest.json`:
 ```json
-"com.oddgames.uitest": "https://github.com/oddgames/ui-automation.git?path=package#v1.0.23"
+"com.oddgames.uitest": "https://github.com/oddgames/ui-automation.git?path=package#v1.0.30"
 ```
 
 ### 2. Create a Test
@@ -23,15 +23,15 @@ public class LoginTest : UITestBehaviour
     protected override async UniTask Test()
     {
         // Wait for login screen
-        await Wait(Search.ByName("LoginScreen"), seconds: 10);
+        await Wait(Name("LoginScreen"), seconds: 10);
 
         // Fill form using adjacent labels
-        await TextInput(Search.ByAdjacent("Username:"), "testuser");
-        await TextInput(Search.ByAdjacent("Password:"), "password");
+        await TextInput(Adjacent("Username:"), "testuser");
+        await TextInput(Adjacent("Password:"), "password");
 
         // Submit and verify
         await Click("Login");
-        await Wait(Search.ByName("MainMenu"), seconds: 10);
+        await Wait(Name("MainMenu"), seconds: 10);
     }
 }
 ```
@@ -59,7 +59,8 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Search.ByName]] - Find by GameObject name
 - [[Search.ByText]] - Find by text content
 - [[Search.ByType]] - Find by component type
-- [[Search.ByAdjacent]] - Find by adjacent label text
+- [[Search.Adjacent]] - Find by adjacent label text
+- [[Search.Near]] - Find nearest element to text
 - [[Search.ByPath]] - Find by hierarchy path
 - [[Search Chaining]] - Combine conditions
 - [[Availability Filtering]] - Active/Inactive, Enabled/Disabled
@@ -72,6 +73,9 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Wait and Find]] - Wait, Find, FindAll
 
 ### Advanced
+- [[Auto Explorer]] - Monkey testing and automated exploration
+- [[InputInjector]] - Low-level input injection API
+- [[Visual Test Builder]] - Drag-and-drop test creation
 - [[Test Recording]] - Record interactions to generate tests
 - [[Best Practices]] - Writing maintainable tests
 - [[Samples]] - Example tests and scenes

@@ -1,18 +1,26 @@
-# Search.ByText
+# Search.Text
 
 Find UI elements by their displayed text content.
+
+> **Note**: In v1.0.29+, the `By` prefix was removed. Use `Text()` instead of `ByText()`.
 
 ## Syntax
 
 ```csharp
-Search.ByText(string pattern)
+Search.Text(string pattern)
+
+// Or using the protected helper in UITestBehaviour:
+Text(string pattern)
+
+// Or implicit string conversion:
+"pattern"
 ```
 
 ### Parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `pattern` | string | Text pattern to match (supports `*` wildcards) |
+| `pattern` | string | Text pattern to match (supports `*` wildcards and `|` OR) |
 
 ## Supported Text Components
 
@@ -26,47 +34,58 @@ Search.ByText(string pattern)
 
 ```csharp
 // Click button with exact text "Submit"
-await Click(Search.ByText("Submit"));
+await Click(Text("Submit"));
 
 // Using implicit string conversion (equivalent)
 await Click("Submit");
 
 // Wait for text to appear
-await Wait(Search.ByText("Loading Complete"), seconds: 10);
+await Wait(Text("Loading Complete"), seconds: 10);
 ```
 
 ### Wildcard Patterns
 
 ```csharp
 // Match text starting with "Level"
-await Click(Search.ByText("Level*"));
+await Click(Text("Level*"));
 
 // Match text ending with "..."
-await Wait(Search.ByText("*..."));
+await Wait(Text("*..."));
 
 // Match text containing "Error"
-await Wait(Search.ByText("*Error*"), seconds: 5);
+await Wait(Text("*Error*"), seconds: 5);
+```
+
+### OR Patterns
+
+```csharp
+// Match "OK" or "Okay" or "Confirm"
+await Click(Text("OK|Okay|Confirm"));
+
+// Combine with wildcards
+await Click(Text("*Yes*|*OK*|*Confirm*"));
 ```
 
 ### Finding Text Components
 
 ```csharp
 // Get the Text component to read its value
-var label = await Find<Text>(Search.ByText("Score:*"));
+var label = await Find<Text>(Text("Score:*"));
 Debug.Log($"Found: {label.text}");
 
 // Get TMP_Text component
-var tmpLabel = await Find<TMP_Text>(Search.ByText("Player*"));
+var tmpLabel = await Find<TMP_Text>(Text("Player*"));
 ```
 
 ## Implicit String Conversion
 
-Plain strings passed to test actions are automatically converted to `Search.ByText()`:
+Plain strings passed to test actions are automatically converted to `Text()`:
 
 ```csharp
 // These are all equivalent:
 await Click("Play");
-await Click(Search.ByText("Play"));
+await Click(Text("Play"));
+await Click(new Search("Play"));
 
 // Wildcards work with implicit conversion too:
 await Click("Level *");
@@ -87,12 +106,10 @@ await Click("Submit");
 
 ## Case Sensitivity
 
-Text matching is case-sensitive by default:
+Text matching is case-insensitive:
 
 ```csharp
-await Click("Submit");   // Matches "Submit"
-await Click("SUBMIT");   // Matches "SUBMIT" (different)
-await Click("submit");   // Matches "submit" (different)
+await Click("Submit");   // Matches "Submit", "SUBMIT", "submit"
 ```
 
 ## Chaining
@@ -102,23 +119,38 @@ Combine with other conditions:
 ```csharp
 // Find text on an interactable button
 await Click(
-    Search.ByText("Submit")
+    Text("Submit")
         .With<Button>(b => b.interactable)
 );
 
 // Find text within a specific type of component
-var toggle = await Find<Toggle>(Search.ByText("Enable Notifications"));
+var toggle = await Find<Toggle>(Text("Enable Notifications"));
+
+// Find text in specific screen region
+await Click(Text("Next").InRegion(ScreenRegion.BottomRight));
+```
+
+## Migration from v1.0.23
+
+```csharp
+// Old API
+await Click(Search.ByText("Submit"));
+
+// New API (v1.0.29+)
+await Click(Text("Submit"));
+// Or simply:
+await Click("Submit");
 ```
 
 ## Best Practices
 
 1. **Use exact text when possible** - More reliable than wildcards
 2. **Include punctuation** - "Username:" is more specific than "Username"
-3. **Consider localization** - Text may change, consider using `ByName` for stable identifiers
+3. **Consider localization** - Text may change, consider using `Name` for stable identifiers
 
 ## Related Pages
 
 - [[Search Queries]]
-- [[Search.ByName]]
-- [[Search.ByAdjacent]]
+- [[Search.Name]]
+- [[Search.Adjacent]]
 - [[Search Chaining]]

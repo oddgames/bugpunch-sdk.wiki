@@ -1,11 +1,16 @@
-# Search.ByPath
+# Search.Path
 
 Find GameObjects by their hierarchy path.
+
+> **Note**: In v1.0.29+, the `By` prefix was removed. Use `Path()` instead of `ByPath()`.
 
 ## Syntax
 
 ```csharp
-Search.ByPath(string path)
+Search.Path(string path)
+
+// Or using the protected helper in UITestBehaviour:
+Path(string path)
 ```
 
 ### Parameters
@@ -20,40 +25,40 @@ Search.ByPath(string path)
 
 ```csharp
 // Find element at exact path
-await Click(Search.ByPath("Canvas/MainMenu/PlayButton"));
+await Click(Path("Canvas/MainMenu/PlayButton"));
 
 // Find nested element
-var label = await Find<Text>(Search.ByPath("Canvas/HUD/ScorePanel/ScoreLabel"));
+var label = await Find<Text>(Path("Canvas/HUD/ScorePanel/ScoreLabel"));
 ```
 
 ### Wildcard Patterns
 
 ```csharp
 // Match any child of MainMenu
-await Click(Search.ByPath("Canvas/MainMenu/*"));
+await Click(Path("Canvas/MainMenu/*"));
 
 // Match element anywhere under Canvas
-await Click(Search.ByPath("Canvas/*/PlayButton"));
+await Click(Path("Canvas/*/PlayButton"));
 
 // Match any path ending with a specific element
-await Click(Search.ByPath("*/SubmitButton"));
+await Click(Path("*/SubmitButton"));
 ```
 
 ### Partial Paths
 
 ```csharp
 // Find by partial path (element name contains path)
-var element = await Find<Transform>(Search.ByPath("MainMenu/Settings"));
+var element = await Find<Transform>(Path("MainMenu/Settings"));
 ```
 
-## When to Use ByPath
+## When to Use Path
 
 | Scenario | Recommendation |
 |----------|----------------|
-| Disambiguate same-named elements | Use `ByPath` |
-| Find element by unique name | Use `ByName` |
-| Find element by display text | Use `ByText` |
-| Stable reference to nested element | Use `ByPath` |
+| Disambiguate same-named elements | Use `Path` |
+| Find element by unique name | Use `Name` |
+| Find element by display text | Use `Text` |
+| Stable reference to nested element | Use `Path` |
 
 ### Disambiguating Same-Named Elements
 
@@ -62,8 +67,8 @@ When multiple elements share the same name:
 ```csharp
 // Two panels both have "Title" text
 // Use path to specify which one
-await Click(Search.ByPath("SettingsPanel/Header/Title"));
-await Click(Search.ByPath("ProfilePanel/Header/Title"));
+await Click(Path("SettingsPanel/Header/Title"));
+await Click(Path("ProfilePanel/Header/Title"));
 ```
 
 ## Path Format
@@ -97,18 +102,31 @@ Combine with other conditions:
 ```csharp
 // Find path with specific component
 var button = await Find<Button>(
-    Search.ByPath("Canvas/MainMenu/Buttons/*")
+    Path("Canvas/MainMenu/Buttons/*")
         .With<Button>(b => b.interactable)
 );
 
 // Include inactive elements in path search
 var hidden = await Find<Transform>(
-    Search.ByPath("Canvas/HiddenPanels/*").IncludeInactive()
+    Path("Canvas/HiddenPanels/*").IncludeInactive()
 );
+
+// Find path in specific screen region
+await Click(Path("*/Buttons/*").InRegion(ScreenRegion.Center).First());
+```
+
+## Migration from v1.0.23
+
+```csharp
+// Old API
+await Click(Search.ByPath("Canvas/MainMenu/PlayButton"));
+
+// New API (v1.0.29+)
+await Click(Path("Canvas/MainMenu/PlayButton"));
 ```
 
 ## Related Pages
 
 - [[Search Queries]]
-- [[Search.ByName]]
+- [[Search.Name]]
 - [[Search Chaining]]

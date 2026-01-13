@@ -11,11 +11,12 @@
 
 ### Search API
 - [[Search Queries]]
-- [[Search.ByName]]
-- [[Search.ByText]]
-- [[Search.ByType]]
-- [[Search.ByAdjacent]]
-- [[Search.ByPath]]
+- [[Search.Name]]
+- [[Search.Text]]
+- [[Search.Type]]
+- [[Search.Adjacent]]
+- [[Search.Near]]
+- [[Search.Path]]
 - [[Search Chaining]]
 - [[Availability Filtering]]
 
@@ -31,6 +32,9 @@
 ---
 
 ### Advanced
+- [[Auto Explorer]]
+- [[InputInjector]]
+- [[Visual Test Builder]]
 - [[Test Recording]]
 - [[Best Practices]]
 - [[Samples]]
