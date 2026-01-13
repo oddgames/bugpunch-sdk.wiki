@@ -55,15 +55,36 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Test Attributes]]
 
 ### Search API
+
+**Basic Filters**
 - [[Search Queries]] - Overview of finding UI elements
-- [[Search.ByName]] - Find by GameObject name
-- [[Search.ByText]] - Find by text content
-- [[Search.ByType]] - Find by component type
+- [[Search.Name]] - Find by GameObject name
+- [[Search.Text]] - Find by text content
+- [[Search.Type]] - Find by component type
+- [[Search.Sprite]] - Find by sprite/icon name
+- [[Search.Path]] - Find by hierarchy path
+- [[Search.Tag]] - Find by Unity tag
+- [[Search.Any]] - Find by name, text, sprite, or path
+
+**Proximity Filters**
 - [[Search.Adjacent]] - Find by adjacent label text
 - [[Search.Near]] - Find nearest element to text
-- [[Search.ByPath]] - Find by hierarchy path
-- [[Search Chaining]] - Combine conditions
-- [[Availability Filtering]] - Active/Inactive, Enabled/Disabled
+
+**Hierarchy Filters**
+- [[Search.Hierarchy]] - HasParent, HasAncestor, HasChild, HasDescendant, HasSibling, GetParent, GetChild
+
+**Spatial Filters**
+- [[Search.Spatial]] - InRegion, Visible
+
+**Ordering & Selection**
+- [[Search.Ordering]] - First, Last, Skip, Take, OrderBy, Randomize
+
+**Modifiers**
+- [[Search.Modifiers]] - Not, With, Where, Or, Interactable
+- [[Availability Filtering]] - IncludeInactive, IncludeDisabled
+
+**Combining**
+- [[Search Chaining]] - Combine multiple conditions
 
 ### Test Actions
 - [[Click Actions]] - Click, DoubleClick, Hold

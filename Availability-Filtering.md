@@ -16,10 +16,10 @@ Use `IncludeInactive()` to find GameObjects that have `SetActive(false)`:
 
 ```csharp
 // Find a hidden panel
-var panel = await Find<RectTransform>(Search.ByName("HiddenPanel").IncludeInactive());
+var panel = await Find<RectTransform>(Name("HiddenPanel").IncludeInactive());
 
 // Wait for an inactive element to exist (not necessarily visible)
-await Wait(Search.ByName("LoadingScreen").IncludeInactive());
+await Wait(Name("LoadingScreen").IncludeInactive());
 ```
 
 ## Including Disabled Components
@@ -28,11 +28,11 @@ Use `IncludeDisabled()` to find components that are disabled or non-interactable
 
 ```csharp
 // Find a disabled button
-var button = await Find<Button>(Search.ByName("SubmitButton").IncludeDisabled());
+var button = await Find<Button>(Name("SubmitButton").IncludeDisabled());
 
 // Check if a button exists but is disabled
 var disabledBtn = await Find<Button>(
-    Search.ByText("Submit").IncludeDisabled(),
+    Text("Submit").IncludeDisabled(),
     required: false
 );
 if (disabledBtn != null && !disabledBtn.interactable)
@@ -48,7 +48,7 @@ Chain both methods to find any matching element regardless of state:
 ```csharp
 // Find element regardless of active/enabled state
 var element = await Find<Transform>(
-    Search.ByName("OptionalFeature")
+    Name("OptionalFeature")
         .IncludeInactive()
         .IncludeDisabled()
 );
@@ -71,7 +71,7 @@ The framework checks several conditions:
 ```csharp
 // Verify a modal exists but is hidden
 var modal = await Find<RectTransform>(
-    Search.ByName("ConfirmationModal").IncludeInactive(),
+    Name("ConfirmationModal").IncludeInactive(),
     required: true
 );
 Assert.IsFalse(modal.gameObject.activeInHierarchy);
@@ -81,10 +81,10 @@ Assert.IsFalse(modal.gameObject.activeInHierarchy);
 
 ```csharp
 // First verify element exists (even if inactive)
-await Find<Transform>(Search.ByName("ResultPanel").IncludeInactive());
+await Find<Transform>(Name("ResultPanel").IncludeInactive());
 
 // Then wait for it to become active (default behavior)
-await Wait(Search.ByName("ResultPanel"), seconds: 10);
+await Wait(Name("ResultPanel"), seconds: 10);
 ```
 
 ### Testing Disabled States
@@ -92,15 +92,28 @@ await Wait(Search.ByName("ResultPanel"), seconds: 10);
 ```csharp
 // Submit button should be disabled until form is valid
 var submitBtn = await Find<Button>(
-    Search.ByText("Submit").IncludeDisabled()
+    Text("Submit").IncludeDisabled()
 );
 Assert.IsFalse(submitBtn.interactable, "Submit should be disabled");
 
 // Fill form
-await TextInput(Search.ByAdjacent("Email:"), "test@example.com");
+await TextInput(Adjacent("Email:"), "test@example.com");
 
 // Now button should be enabled (use default search)
-await Wait(Search.ByText("Submit"), seconds: 5);
+await Wait(Text("Submit"), seconds: 5);
+```
+
+## Interactable Filter
+
+Use `Interactable()` to explicitly require Selectable components to be interactable:
+
+```csharp
+// Find only interactable buttons (this is already the default)
+await Click(Type<Button>().Interactable());
+
+// Useful when combined with IncludeDisabled to filter afterward
+var buttons = await FindAll<Button>(Type<Button>().IncludeDisabled());
+var interactableButtons = buttons.Where(b => b.interactable).ToList();
 ```
 
 ## Migration from Availability Enum
@@ -120,5 +133,6 @@ await Find<T>(search.IncludeInactive().IncludeDisabled(), true, 10);  // Include
 ## Related Pages
 
 - [[Search Queries]]
+- [[Search.Modifiers]]
 - [[Search Chaining]]
 - [[Wait and Find]]

@@ -10,15 +10,36 @@
 ---
 
 ### Search API
+
+**Basic Filters**
 - [[Search Queries]]
 - [[Search.Name]]
 - [[Search.Text]]
 - [[Search.Type]]
+- [[Search.Sprite]]
+- [[Search.Path]]
+- [[Search.Tag]]
+- [[Search.Any]]
+
+**Proximity**
 - [[Search.Adjacent]]
 - [[Search.Near]]
-- [[Search.Path]]
-- [[Search Chaining]]
+
+**Hierarchy**
+- [[Search.Hierarchy]]
+
+**Spatial**
+- [[Search.Spatial]]
+
+**Ordering**
+- [[Search.Ordering]]
+
+**Modifiers**
+- [[Search.Modifiers]]
 - [[Availability Filtering]]
+
+**Combining**
+- [[Search Chaining]]
 
 ---
 
