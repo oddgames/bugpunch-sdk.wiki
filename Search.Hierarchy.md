@@ -45,7 +45,12 @@ await Click(Name("*Panel*").HasChild("Icon"));
 
 // Find buttons with a specific icon
 await Click(Type<Button>().HasChild(Sprite("settings_icon")));
+
+// Find buttons by their text label (v1.0.38+)
+await Click(HasChild(Text("Submit")).Type<Button>());
 ```
+
+> **Note (v1.0.38)**: `Text()` now only matches elements with text components directly attached. Use `HasChild(Text(...))` to find parent containers like buttons. See [[Search.Text]] for details.
 
 ### HasDescendant
 
@@ -57,6 +62,10 @@ await Click(Type<ScrollRect>().HasDescendant(Text("Load More")));
 
 // Find panels containing any button
 var panels = await FindAll<RectTransform>(Name("*Panel").HasDescendant(Type<Button>()));
+
+// Find buttons with deeply nested text (v1.0.38+)
+// Button → Container → Label → Text ("Play")
+await Click(HasDescendant(Text("Play")).Type<Button>());
 ```
 
 ### HasSibling

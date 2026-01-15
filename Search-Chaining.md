@@ -9,7 +9,7 @@ Search conditions can be chained together using fluent syntax. All conditions mu
 ```csharp
 // Chain multiple conditions
 var element = await Find<Button>(
-    Search.ByName("Submit*")
+    Search.Name("Submit*")
         .With<Button>(b => b.interactable)
         .HasParent("FormPanel")
 );
@@ -36,14 +36,14 @@ Match if the immediate parent matches:
 ```csharp
 // Button with parent named "Toolbar"
 await Click(
-    Search.ByType<Button>()
+    Search.Type<Button>()
         .HasParent("Toolbar")
 );
 
 // Using full Search for parent
 await Click(
-    Search.ByName("Button")
-        .HasParent(Search.ByName("Panel").With<CanvasGroup>(cg => cg.interactable))
+    Search.Name("Button")
+        .HasParent(Search.Name("Panel").With<CanvasGroup>(cg => cg.interactable))
 );
 ```
 
@@ -54,14 +54,14 @@ Match if any ancestor (parent, grandparent, etc.) matches:
 ```csharp
 // Find buttons anywhere inside Settings hierarchy
 var settingsButtons = await FindAll<Button>(
-    Search.ByType<Button>()
+    Search.Type<Button>()
         .HasAncestor("*Settings*")
 );
 
 // Button under any panel with specific tag
 await Click(
-    Search.ByText("Submit")
-        .HasAncestor(Search.ByName("Form*"))
+    Search.Text("Submit")
+        .HasAncestor(Search.Name("Form*"))
 );
 ```
 
@@ -70,15 +70,22 @@ await Click(
 Match if any immediate child matches:
 
 ```csharp
-// Find panel that has a Submit button
+// Find panel that has a Submit button (by text content)
 var panelWithSubmit = await Find<RectTransform>(
-    Search.ByName("*Panel")
-        .HasChild(Search.ByText("Submit"))
+    Search.Name("*Panel")
+        .HasChild(Search.Text("Submit"))
+);
+
+// Find buttons by text label (v1.0.38+)
+await Click(
+    new Search()
+        .HasChild(Search.Text("Play"))
+        .Type<Button>()
 );
 
 // Find container with specific child name
 await Click(
-    Search.ByType<VerticalLayoutGroup>()
+    Search.Type<VerticalLayoutGroup>()
         .HasChild("ImportantItem")
 );
 ```
@@ -90,14 +97,14 @@ Match if any descendant (child, grandchild, etc.) matches:
 ```csharp
 // Find panel that contains a Button somewhere inside
 var panelWithButton = await Find<RectTransform>(
-    Search.ByName("SettingsPanel")
-        .HasDescendant(Search.ByType<Button>())
+    Search.Name("SettingsPanel")
+        .HasDescendant(Search.Type<Button>())
 );
 
 // Find form that has an error message
 await Wait(
-    Search.ByName("LoginForm")
-        .HasDescendant(Search.ByText("*Error*"))
+    Search.Name("LoginForm")
+        .HasDescendant(Search.Text("*Error*"))
 );
 ```
 
@@ -108,26 +115,26 @@ Add custom conditions based on component state:
 ```csharp
 // Button must be interactable
 await Click(
-    Search.ByText("Submit")
+    Search.Text("Submit")
         .With<Button>(b => b.interactable)
 );
 
 // Slider must have value > 0.5
 var slider = await Find<Slider>(
-    Search.ByName("VolumeSlider")
+    Search.Name("VolumeSlider")
         .With<Slider>(s => s.value > 0.5f)
 );
 
 // InputField must be empty
 await TextInput(
-    Search.ByAdjacent("Username:")
+    Search.Adjacent("Username:")
         .With<TMP_InputField>(f => string.IsNullOrEmpty(f.text)),
     "newuser"
 );
 
 // Toggle must be on
 var enabledToggle = await Find<Toggle>(
-    Search.ByText("Enable*")
+    Search.Text("Enable*")
         .With<Toggle>(t => t.isOn)
 );
 ```
@@ -139,7 +146,7 @@ Chain multiple conditions for complex filtering:
 ```csharp
 // Find a visible, interactable button in a specific panel
 var button = await Find<Button>(
-    Search.ByText("Play")
+    Search.Text("Play")
         .HasAncestor("MainMenu")
         .With<CanvasGroup>(cg => cg.alpha > 0)
         .With<Button>(b => b.interactable)
@@ -147,7 +154,7 @@ var button = await Find<Button>(
 
 // Find input field in form that's empty
 await TextInput(
-    Search.ByType<TMP_InputField>()
+    Search.Type<TMP_InputField>()
         .HasParent("RegistrationForm")
         .With<TMP_InputField>(f => string.IsNullOrEmpty(f.text)),
     "test@example.com"
@@ -160,21 +167,21 @@ Start with any search method, then chain:
 
 ```csharp
 // ByName + hierarchy
-Search.ByName("Button").HasParent("Panel")
+Search.Name("Button").HasParent("Panel")
 
 // ByText + ancestor
-Search.ByText("Submit").HasAncestor("*Form*")
+Search.Text("Submit").HasAncestor("*Form*")
 
 // ByType + child check
-Search.ByType<ScrollRect>().HasChild(Search.ByName("Content"))
+Search.Type<ScrollRect>().HasChild(Search.Name("Content"))
 
 // ByAdjacent + condition
-Search.ByAdjacent("Email:").With<TMP_InputField>(f => f.interactable)
+Search.Adjacent("Email:").With<TMP_InputField>(f => f.interactable)
 
 // Complex chain
-Search.ByType<Button>()
+Search.Type<Button>()
     .HasAncestor("SettingsPanel")
-    .HasChild(Search.ByText("Save"))
+    .HasChild(Search.Text("Save"))
     .With<Button>(b => b.interactable)
 ```
 
@@ -184,8 +191,8 @@ Search.ByType<Button>()
 
 ```csharp
 // Two panels both have "Title" - specify which by parent
-await Click(Search.ByText("Title").HasParent("SettingsPanel"));
-await Click(Search.ByText("Title").HasParent("ProfilePanel"));
+await Click(Search.Text("Title").HasParent("SettingsPanel"));
+await Click(Search.Text("Title").HasParent("ProfilePanel"));
 ```
 
 ### Finding Elements in Specific Context
@@ -193,7 +200,7 @@ await Click(Search.ByText("Title").HasParent("ProfilePanel"));
 ```csharp
 // Only click Submit if it's in the LoginForm
 await Click(
-    Search.ByText("Submit")
+    Search.Text("Submit")
         .HasAncestor("LoginForm")
 );
 ```
@@ -203,7 +210,7 @@ await Click(
 ```csharp
 // Find panel that has both Header and Content children
 var panel = await Find<RectTransform>(
-    Search.ByName("*Panel")
+    Search.Name("*Panel")
         .HasChild("Header")
         .HasChild("Content")
 );
@@ -214,7 +221,7 @@ var panel = await Find<RectTransform>(
 ```csharp
 // Submit only clickable when form is valid
 await Wait(
-    Search.ByText("Submit")
+    Search.Text("Submit")
         .HasAncestor("Form")
         .With<Button>(b => b.interactable),
     seconds: 10
@@ -227,7 +234,7 @@ await Click("Submit");
 ```csharp
 // Find the first empty input field in registration form
 var emptyField = await Find<TMP_InputField>(
-    Search.ByType<TMP_InputField>()
+    Search.Type<TMP_InputField>()
         .HasAncestor("RegistrationForm")
         .With<TMP_InputField>(f => string.IsNullOrEmpty(f.text))
 );
@@ -238,7 +245,7 @@ var emptyField = await Find<TMP_InputField>(
 ```csharp
 // Verify modal exists but is hidden
 var modal = await Find<RectTransform>(
-    Search.ByName("ConfirmModal")
+    Search.Name("ConfirmModal")
         .IncludeInactive()
 );
 Assert.IsFalse(modal.gameObject.activeInHierarchy);

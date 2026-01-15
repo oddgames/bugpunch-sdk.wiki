@@ -4,6 +4,8 @@ Find UI elements by their displayed text content.
 
 > **Note**: In v1.0.29+, the `By` prefix was removed. Use `Text()` instead of `ByText()`.
 
+> **Breaking Change (v1.0.38)**: `Text()` now matches only the element with the text component directly attached. To find parent containers (like buttons) containing text, use `HasChild(Text(...))` or `HasDescendant(Text(...))`. See [[Search.Hierarchy]] for details.
+
 ## Syntax
 
 ```csharp
@@ -91,17 +93,33 @@ await Click(new Search("Play"));
 await Click("Level *");
 ```
 
-## Finding Clickable Elements
+## Finding Parent Containers by Text
 
-When you search by text, the framework finds the text element and then looks for clickable components (Button, Toggle, etc.) in the hierarchy:
+`Text()` matches only elements with text components directly attached. To find parent containers (like buttons) that contain text:
 
 ```csharp
-// Finds "Submit" text, then clicks its parent Button
-await Click("Submit");
+// Find a button that contains "Submit" text
+await Click(HasChild(Text("Submit")).Type<Button>());
 
-// Works even if text is nested:
+// Or using HasDescendant for deeper nesting:
+await Click(HasDescendant(Text("Play")).Type<Button>());
+
 // Button
-//   └── Text ("Submit")
+//   └── TextContainer
+//         └── Text ("Play")  ← Text() matches this
+// HasDescendant(Text("Play")).Type<Button>() matches the Button
+```
+
+### Migration from v1.0.37 and earlier
+
+```csharp
+// OLD (v1.0.37): Text() would match parent button containing text
+await Click(Text("Submit"));
+
+// NEW (v1.0.38+): Use HasChild or HasDescendant
+await Click(HasChild(Text("Submit")));
+// Or with explicit type:
+await Click(HasChild(Text("Submit")).Type<Button>());
 ```
 
 ## Case Sensitivity
@@ -130,7 +148,9 @@ var toggle = await Find<Toggle>(Text("Enable Notifications"));
 await Click(Text("Next").InRegion(ScreenRegion.BottomRight));
 ```
 
-## Migration from v1.0.23
+## Migration History
+
+### From v1.0.23 (prefix change)
 
 ```csharp
 // Old API
@@ -138,8 +158,21 @@ await Click(Search.ByText("Submit"));
 
 // New API (v1.0.29+)
 await Click(Text("Submit"));
-// Or simply:
-await Click("Submit");
+```
+
+### From v1.0.37 (behavior change)
+
+In v1.0.38, `Text()` no longer matches parent elements containing text. Use `HasChild()` or `HasDescendant()`:
+
+```csharp
+// v1.0.37 and earlier: Text() matched parent buttons
+await Click(Text("Submit").Type<Button>());
+
+// v1.0.38+: Use HasChild to find parents by text content
+await Click(HasChild(Text("Submit")).Type<Button>());
+
+// Or HasDescendant for deeper nesting
+await Click(HasDescendant(Text("Submit")).Type<Button>());
 ```
 
 ## Best Practices
