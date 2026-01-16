@@ -49,6 +49,7 @@
 - [[Drag Actions]]
 - [[Gesture Input]]
 - [[Wait and Find]]
+- [[Assertions]]
 
 ---
 

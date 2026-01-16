@@ -56,6 +56,28 @@ Overview of all available test actions in UITest.
 
 [[Wait and Find]] - Full documentation
 
+### Assertions
+| Method | Description |
+|--------|-------------|
+| `AssertExists(search)` | Assert element exists |
+| `AssertNotExists(search)` | Assert element doesn't exist |
+| `AssertText(search, text)` | Assert element text matches |
+| `AssertToggle(search, on)` | Assert toggle state |
+| `AssertSlider(search, value)` | Assert slider value |
+| `AssertInteractable(search, interactable)` | Assert interactable state |
+| `Assert(path)` | Assert static path is truthy |
+| `Assert<T>(path, expected)` | Assert static path equals value |
+| `AssertGreater(path, value)` | Assert numeric path > value |
+| `AssertLess(path, value)` | Assert numeric path < value |
+| `WaitFor(search)` | Wait for element to exist |
+| `WaitFor(search, text)` | Wait for text match |
+| `WaitFor(search, on)` | Wait for toggle state |
+| `WaitForNot(search)` | Wait for element to disappear |
+| `WaitFor(path)` | Wait for static path to be truthy |
+| `WaitFor<T>(path, expected)` | Wait for static path value |
+
+[[Assertions]] - Full documentation
+
 ## Basic Test Structure
 
 ```csharp
@@ -135,4 +157,5 @@ if (element != null)
 - [[Drag Actions]]
 - [[Gesture Input]]
 - [[Wait and Find]]
+- [[Assertions]]
 - [[Search Queries]]
