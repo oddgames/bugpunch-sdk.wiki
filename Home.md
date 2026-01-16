@@ -86,6 +86,10 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 **Combining**
 - [[Search Chaining]] - Combine multiple conditions
 
+**Reflection**
+- [[Reflection Access]] - Search.Static(), Property(), game state access
+- [[Indexers]] - Array, list, and dictionary access
+
 ### Test Actions
 - [[Click Actions]] - Click, DoubleClick, Hold
 - [[Text Input]] - TextInput, PressKey, PressKeys
@@ -93,8 +97,6 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Gesture Input]] - Swipe, Pinch, Rotate, TwoFingerSwipe
 - [[Wait and Find]] - Wait, Find, FindAll
 - [[Assertions]] - NUnit assertions with Find and GetValue
-- [[Reflection Access]] - Search.Static(), Property(), game state access
-- [[Search.Indexers|Indexers]] - Array, list, and dictionary access
 
 ### Advanced
 - [[Auto Explorer]] - Monkey testing and automated exploration

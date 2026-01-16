@@ -41,6 +41,10 @@
 **Combining**
 - [[Search Chaining]]
 
+**Reflection**
+- [[Reflection Access]]
+- [[Indexers]]
+
 ---
 
 ### Test Actions
@@ -50,8 +54,6 @@
 - [[Gesture Input]]
 - [[Wait and Find]]
 - [[Assertions]]
-- [[Reflection Access]]
-- [[Search.Indexers|Indexers]]
 
 ---
 
