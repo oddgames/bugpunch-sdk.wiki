@@ -124,6 +124,50 @@ string playerName = ActionExecutor.GetValue<string>("Player.Instance.Name");
 float playerHealth = ActionExecutor.GetValue<float>("Player.Instance.Health");
 ```
 
+## Method Invocation
+
+Call methods on objects via reflection using `.Invoke()`:
+
+```csharp
+// Call methods on static instances
+Search.Static("GameManager.Instance").Invoke("StartGame");
+Search.Static("Player.Instance").Invoke("TakeDamage", 10f);
+
+// Get return values with Invoke<T>
+bool isValid = Search.Static("Validator.Instance").Invoke<bool>("Validate", inputData);
+string result = Search.Static("Calculator.Instance").Invoke<string>("Calculate", 5, 10);
+
+// Call methods on UI elements (finds first match)
+new Search().Name("DialogBox").Invoke("Close");
+new Search().Name("AudioManager").Invoke("PlaySound", "click");
+
+// Chain with Property navigation
+Search.Static("Player.Instance")
+    .Property("Inventory")
+    .Invoke("AddItem", "Sword", 1);
+
+// Get return value from UI element method
+int count = new Search().Name("Counter").Invoke<int>("GetCount");
+```
+
+### Method Resolution
+
+Methods are resolved using reflection:
+
+1. **Signature Matching**: First attempts to match method by argument types
+2. **Name Fallback**: Falls back to matching by name only if signature fails
+3. **Private Access**: Both public and private methods are accessible
+4. **Component Search**: For UI elements, searches all components for the method
+
+```csharp
+// Works with private methods
+Search.Static("GameManager.Instance").Invoke("InternalReset");
+
+// Works with overloaded methods (matches by argument types)
+Search.Static("Calculator").Invoke("Add", 5, 10);      // Add(int, int)
+Search.Static("Calculator").Invoke("Add", 5.0f, 10.0f); // Add(float, float)
+```
+
 ## Array Iteration
 
 Static paths that resolve to arrays can be iterated:
