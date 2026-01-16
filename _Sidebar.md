@@ -51,6 +51,7 @@
 - [[Wait and Find]]
 - [[Assertions]]
 - [[Reflection Access]]
+- [[Search.Indexers|Indexers]]
 
 ---
 

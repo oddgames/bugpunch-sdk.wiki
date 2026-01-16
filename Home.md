@@ -94,6 +94,7 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Wait and Find]] - Wait, Find, FindAll
 - [[Assertions]] - NUnit assertions with Find and GetValue
 - [[Reflection Access]] - Search.Static(), Property(), game state access
+- [[Search.Indexers|Indexers]] - Array, list, and dictionary access
 
 ### Advanced
 - [[Auto Explorer]] - Monkey testing and automated exploration
