@@ -107,42 +107,7 @@ Overview of all available test actions in UITest.
 | `.NoClip()` | `ColliderState` | Disable all colliders (pass through objects) |
 | `.Clip()` | `ColliderState` | Enable all colliders (restore collisions) |
 
-All methods return restoration tokens that can restore original state:
-```csharp
-// Manual restore
-var state = Name("Player").NoClip();
-// ... test code ...
-state.Restore();  // Re-enables colliders
-
-// Using pattern (auto-restore)
-using (Name("Player").NoClip())
-{
-    // Colliders disabled here
-}
-// Automatically restored
-
-// Multiple states
-using (Name("AITruck").Freeze())
-using (Name("Player").NoClip())
-{
-    // AI frozen, player has no collision
-}
-// Both restored
-```
-
-Works on both UI searches and static paths:
-```csharp
-// Via Search
-Name("TutorialPanel").Disable();
-Name("Player").Freeze();
-
-// Via Static path
-Static("GameManager.Instance.player").NoClip();
-
-// As helper methods
-Disable(Name("TutorialPanel"));
-Teleport(Name("Player"), new Vector3(100, 0, 50));
-```
+[[GameObject Manipulation]] - Full documentation
 
 ## Basic Test Structure
 
@@ -225,4 +190,5 @@ if (element != null)
 - [[Wait and Find]]
 - [[Assertions]]
 - [[Reflection Access]]
+- [[GameObject Manipulation]]
 - [[Search Queries]]

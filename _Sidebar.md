@@ -54,6 +54,7 @@
 - [[Gesture Input]]
 - [[Wait and Find]]
 - [[Assertions]]
+- [[GameObject Manipulation]]
 
 ---
 
