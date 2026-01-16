@@ -196,6 +196,90 @@ Search.Static("Calculator").Invoke("Add", 5, 10);      // Add(int, int)
 Search.Static("Calculator").Invoke("Add", 5.0f, 10.0f); // Add(float, float)
 ```
 
+## Indexer Access
+
+Access array elements, list items, and dictionary values using indexers:
+
+### Index() Method
+
+Use `.Index(int)` for arrays/lists or `.Index(string)` for dictionaries:
+
+```csharp
+// Access array element
+var firstItem = Search.Static("Inventory.Items").Index(0);
+var itemName = firstItem.Property("Name").StringValue;
+
+// Access list element
+var secondPlayer = Search.Static("GameManager.Players").Index(1);
+var score = secondPlayer.Property("Score").IntValue;
+
+// Access dictionary by key
+var settings = Search.Static("Config.Settings").Index("volume").FloatValue;
+var player = Search.Static("PlayerManager.PlayersByName").Index("Player1");
+```
+
+### C# Indexer Syntax
+
+Use native C# indexer syntax for cleaner code:
+
+```csharp
+// Array/list access with []
+var weapon = Search.Static("Player.Inventory").Property("Weapons")[0];
+var damage = weapon.Property("Damage").IntValue;
+
+// Dictionary access with []
+var value = Search.Static("Config.Settings")["musicVolume"].FloatValue;
+
+// Chain multiple indexers
+var cell = Search.Static("Grid.Cells")[2][3].Property("Value").IntValue;
+```
+
+### Inline Indexer Syntax
+
+Include indexers directly in the path string:
+
+```csharp
+// Array index in path
+var name = Search.Static("Game.Players[0].Name").StringValue;
+
+// Dictionary key in path (use quotes)
+var setting = Search.Static("Config.Settings[\"volume\"]").FloatValue;
+
+// Single quotes also work
+var value = Search.Static("Config.Settings['music']").FloatValue;
+
+// Chained indexers
+var cell = Search.Static("Grid.Data[1][2]").IntValue;
+
+// Combined with property navigation
+var score = Search.Static("Game.Teams[0].Players[2].Score").IntValue;
+```
+
+### Property() with Indexers
+
+Use indexer syntax within `.Property()` calls:
+
+```csharp
+// Access indexed property
+var item = Search.Static("Inventory").Property("Items[0]");
+
+// Dictionary access in Property
+var setting = Search.Static("Config").Property("Settings[\"audio\"]");
+```
+
+### Nested Type Syntax
+
+Access nested types using dot notation (in addition to the CLR `+` syntax):
+
+```csharp
+// These are equivalent:
+Search.Static("GameConfig.Settings.MaxPlayers")     // Dot syntax (cleaner)
+Search.Static("GameConfig+Settings.MaxPlayers")    // CLR nested type syntax
+
+// Access static fields on nested types
+var defaultHealth = Search.Static("PlayerStats.Defaults.Health").FloatValue;
+```
+
 ## Array Iteration
 
 Static paths that resolve to arrays can be iterated:
