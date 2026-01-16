@@ -92,6 +92,8 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Drag Actions]] - Drag, DragTo, DragSlider
 - [[Gesture Input]] - Swipe, Pinch, Rotate, TwoFingerSwipe
 - [[Wait and Find]] - Wait, Find, FindAll
+- [[Assertions]] - NUnit assertions with Find and GetValue
+- [[Reflection Access]] - Search.Static(), Property(), game state access
 
 ### Advanced
 - [[Auto Explorer]] - Monkey testing and automated exploration
