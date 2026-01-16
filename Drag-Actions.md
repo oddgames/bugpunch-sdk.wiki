@@ -2,6 +2,21 @@
 
 Methods for dragging elements, scrolling, and drag-and-drop operations.
 
+## Hold Before Drag
+
+By default, drag operations hold at the start position for 0.5 seconds before moving. This simulates realistic drag behavior and works with UI elements that require a hold-to-initiate-drag. You can customize this with the `holdTime` parameter:
+
+```csharp
+// Default behavior: 0.5s hold, then 1s drag
+await Drag("DraggableItem", new Vector2(200, 0));
+
+// Skip hold for immediate drag
+await Drag("Slider", new Vector2(100, 0), holdTime: 0f);
+
+// Longer hold for elements requiring it
+await Drag("LongPressItem", new Vector2(100, 0), holdTime: 1.0f);
+```
+
 ## Drag
 
 Drag an element by a vector offset:
@@ -13,21 +28,21 @@ await Drag("DraggableItem", new Vector2(200, 0));
 // Drag element down
 await Drag(Search.ByName("ScrollContent"), new Vector2(0, -100));
 
-// Custom duration
-await Drag("Slider", new Vector2(100, 0), duration: 0.5f);
+// Custom duration and hold time
+await Drag("Slider", new Vector2(100, 0), duration: 1.0f, holdTime: 0.5f);
 ```
 
 ### Drag Overloads
 
 ```csharp
 // On specific element
-await Drag(Search search, Vector2 direction, float duration = 0.5f);
+await Drag(Search search, Vector2 direction, float duration = 1.0f, float holdTime = 0.5f);
 
 // At screen center
-await Drag(Vector2 direction, float duration = 0.5f);
+await Drag(Vector2 direction, float duration = 1.0f);
 
 // At specific screen position (percentages 0-1)
-await DragAt(float xPercent, float yPercent, Vector2 direction, float duration = 0.5f);
+await DragAt(float xPercent, float yPercent, Vector2 direction, float duration = 1.0f);
 ```
 
 ## DragAt
@@ -36,10 +51,10 @@ Drag from a specific screen position:
 
 ```csharp
 // Drag from center of screen
-await DragAt(0.5f, 0.5f, new Vector2(100, 0), duration: 0.5f);
+await DragAt(0.5f, 0.5f, new Vector2(100, 0), duration: 1.0f);
 
 // Drag from top-left quadrant
-await DragAt(0.25f, 0.75f, new Vector2(0, -200), duration: 0.3f);
+await DragAt(0.25f, 0.75f, new Vector2(0, -200), duration: 1.0f);
 ```
 
 ## DragTo
@@ -50,12 +65,16 @@ Drag one element to another:
 // Drag item to drop zone
 await DragTo("InventoryItem", "EquipmentSlot");
 
-// With search
+// With search and custom timing
 await DragTo(
     Search.ByName("DraggableCard"),
     Search.ByName("DiscardPile"),
-    duration: 0.3f
+    duration: 1.0f,
+    holdTime: 0.5f
 );
+
+// Skip hold for faster drag
+await DragTo("QuickItem", "Target", holdTime: 0f);
 ```
 
 ## DragFromTo
@@ -67,7 +86,15 @@ Drag between screen positions:
 await DragFromTo(
     new Vector2(100, 300),
     new Vector2(400, 300),
-    duration: 0.5f
+    duration: 1.0f
+);
+
+// With custom hold time
+await DragFromTo(
+    new Vector2(100, 300),
+    new Vector2(400, 300),
+    duration: 1.0f,
+    holdTime: 0.5f
 );
 ```
 
@@ -81,6 +108,9 @@ await DragSlider("VolumeSlider", 0.25f, 0.75f);
 
 // Drag from current position to max
 await DragSlider(Search.ByName("ProgressSlider"), 0f, 1f);
+
+// With custom timing
+await DragSlider("Slider", 0f, 1f, duration: 1.0f, holdTime: 0f);
 ```
 
 ## Scroll
@@ -183,14 +213,33 @@ await DragFromTo(new Vector2(100, 400), new Vector2(500, 400));
 |-----------|------|-------------|
 | `search` | Search/string | Element to drag |
 | `delta` | Vector2 | Drag offset in pixels |
-| `duration` | float | Drag duration in seconds (default: 0.5) |
+| `duration` | float | Drag duration in seconds (default: 1.0) |
+| `holdTime` | float | Time to hold at start before dragging (default: 0.5) |
 
 ### DragTo
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `source` | Search/string | Element to drag |
 | `target` | Search/string | Drop destination |
-| `duration` | float | Drag duration in seconds (default: 0.5) |
+| `duration` | float | Drag duration in seconds (default: 1.0) |
+| `holdTime` | float | Time to hold at start before dragging (default: 0.5) |
+
+### DragFromTo
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `startPos` | Vector2 | Start screen position |
+| `endPos` | Vector2 | End screen position |
+| `duration` | float | Drag duration in seconds (default: 1.0) |
+| `holdTime` | float | Time to hold at start before dragging (default: 0.5) |
+
+### DragSlider
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `search` | Search/string | Slider element |
+| `fromValue` | float | Starting value (0-1) |
+| `toValue` | float | Target value (0-1) |
+| `duration` | float | Drag duration in seconds (default: 1.0) |
+| `holdTime` | float | Time to hold at start before dragging (default: 0.5) |
 
 ### Swipe
 | Parameter | Type | Description |
@@ -198,6 +247,7 @@ await DragFromTo(new Vector2(100, 400), new Vector2(500, 400));
 | `search` | Search/string | Element to swipe |
 | `direction` | SwipeDirection | Left, Right, Up, Down |
 | `distance` | float | Swipe distance as screen percentage (default: 0.2) |
+| `duration` | float | Swipe duration in seconds (default: 1.0) |
 
 ## Related Pages
 

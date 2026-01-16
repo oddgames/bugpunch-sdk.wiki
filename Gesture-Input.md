@@ -21,13 +21,13 @@ await Pinch("Photo", 1.5f, fingerDistance: 0.1f);
 
 ```csharp
 // On specific element
-await Pinch(Search search, float scale, float duration = 0.5f, float fingerDistance = 0.05f);
+await Pinch(Search search, float scale, float duration = 1.0f, float fingerDistance = 0.05f);
 
 // At screen center
-await Pinch(float scale, float duration = 0.5f, float fingerDistance = 0.05f);
+await Pinch(float scale, float duration = 1.0f, float fingerDistance = 0.05f);
 
 // At specific screen position (percentages 0-1)
-await PinchAt(float xPercent, float yPercent, float scale, float duration = 0.5f, float fingerDistance = 0.05f);
+await PinchAt(float xPercent, float yPercent, float scale, float duration = 1.0f, float fingerDistance = 0.05f);
 ```
 
 ## Rotate
@@ -49,13 +49,13 @@ await Rotate("Compass", 180f, fingerDistance: 0.1f, duration: 1f);
 
 ```csharp
 // On specific element
-await Rotate(Search search, float degrees, float duration = 0.5f, float fingerDistance = 0.05f);
+await Rotate(Search search, float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
 
 // At screen center
-await Rotate(float degrees, float duration = 0.5f, float fingerDistance = 0.05f);
+await Rotate(float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
 
 // At specific screen position (percentages 0-1)
-await RotateAt(float xPercent, float yPercent, float degrees, float duration = 0.5f, float fingerDistance = 0.05f);
+await RotateAt(float xPercent, float yPercent, float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
 ```
 
 ## Swipe
@@ -78,13 +78,13 @@ await SwipeAt(0.5f, 0.5f, SwipeDirection.Down, distance: 0.2f);
 
 ```csharp
 // On specific element
-await Swipe(Search search, SwipeDirection direction, float distance = 0.2f, float duration = 0.3f);
+await Swipe(Search search, SwipeDirection direction, float distance = 0.2f, float duration = 1.0f);
 
 // At screen center
-await Swipe(SwipeDirection direction, float distance = 0.2f, float duration = 0.3f);
+await Swipe(SwipeDirection direction, float distance = 0.2f, float duration = 1.0f);
 
 // At specific screen position
-await SwipeAt(float xPercent, float yPercent, SwipeDirection direction, float distance = 0.2f, float duration = 0.3f);
+await SwipeAt(float xPercent, float yPercent, SwipeDirection direction, float distance = 0.2f, float duration = 1.0f);
 ```
 
 ## TwoFingerSwipe
@@ -106,13 +106,13 @@ await TwoFingerSwipeAt(0.5f, 0.5f, SwipeDirection.Right);
 
 ```csharp
 // On specific element
-await TwoFingerSwipe(Search search, SwipeDirection direction, float distance = 0.2f, float duration = 0.3f, float fingerSpacing = 0.03f);
+await TwoFingerSwipe(Search search, SwipeDirection direction, float distance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
 
 // At screen center
-await TwoFingerSwipe(SwipeDirection direction, float distance = 0.2f, float duration = 0.3f, float fingerSpacing = 0.03f);
+await TwoFingerSwipe(SwipeDirection direction, float distance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
 
 // At specific screen position
-await TwoFingerSwipeAt(float xPercent, float yPercent, SwipeDirection direction, float distance = 0.2f, float duration = 0.3f, float fingerSpacing = 0.03f);
+await TwoFingerSwipeAt(float xPercent, float yPercent, SwipeDirection direction, float distance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
 ```
 
 ## Position-Based Gestures (*At methods)
@@ -145,7 +145,7 @@ Position parameters use percentages (0-1):
 |-----------|------|---------|-------------|
 | `fingerDistance` | float | 0.05 | Distance of fingers from center as % of screen height |
 | `fingerSpacing` | float | 0.03 | Spacing between fingers for swipes as % of screen height |
-| `duration` | float | 0.5 | Gesture duration in seconds |
+| `duration` | float | 1.0 | Gesture duration in seconds |
 | `distance` | float | 0.2 | Swipe distance as % of screen |
 
 ### Pinch Parameters

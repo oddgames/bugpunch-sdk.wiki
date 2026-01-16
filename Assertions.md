@@ -1,137 +1,135 @@
 # Assertions
 
-Methods for validating UI state and game values during tests.
+Use standard NUnit assertions with UITest's `Find`, `GetValue`, and `Search.Static()` to validate UI state and game values.
 
 ## UI Element Assertions
 
-### AssertExists
+Use `Find` with NUnit assertions to validate UI state:
 
-Assert that an element matching the search exists:
+### Element Existence
 
 ```csharp
-// Verify element exists
-AssertExists(new Search().Name("SubmitButton"));
+// Assert element exists
+var button = await Find<Button>(Name("SubmitButton"), required: false);
+Assert.IsNotNull(button, "Submit button should exist");
 
-// With custom message
-AssertExists(new Search().Text("Welcome"), "Welcome text should be visible");
+// Assert element doesn't exist
+var spinner = await Find<Transform>(Name("LoadingSpinner"), required: false);
+Assert.IsNull(spinner, "Loading spinner should not exist");
 ```
 
-### AssertNotExists
-
-Assert that no element matching the search exists:
+### Text Content
 
 ```csharp
-// Verify element is gone
-AssertNotExists(new Search().Name("LoadingSpinner"));
+// Using GetValue<string> for text
+var scoreText = await GetValue<string>(Name("ScoreLabel"));
+Assert.AreEqual("Score: 100", scoreText);
 
-// With custom message
-AssertNotExists(new Search().Text("Error"), "No error message should appear");
+// Or find and check directly
+var title = await Find<TMP_Text>(Name("Title"));
+Assert.AreEqual("Welcome Back!", title.text);
 ```
 
-### AssertText
-
-Assert that an element's text content matches:
+### Toggle State
 
 ```csharp
-// Verify exact text
-AssertText(new Search().Name("ScoreLabel"), "Score: 100");
+// Using GetValue<bool> for toggle state
+var soundEnabled = await GetValue<bool>(Name("SoundToggle"));
+Assert.IsTrue(soundEnabled, "Sound should be enabled");
 
-// Works with TMP_Text and legacy Text
-AssertText(new Search().Name("Title"), "Welcome Back!");
+// Or find and check directly
+var muteToggle = await Find<Toggle>(Name("MuteToggle"));
+Assert.IsFalse(muteToggle.isOn, "Mute should be off");
 ```
 
-### AssertToggle
-
-Assert that a toggle is in a specific state:
+### Slider Value
 
 ```csharp
-// Verify toggle is on
-AssertToggle(new Search().Name("SoundToggle"), true);
+// Using GetValue<float> for slider value
+var volume = await GetValue<float>(Name("VolumeSlider"));
+Assert.AreEqual(0.75f, volume, 0.01f);
 
-// Verify toggle is off
-AssertToggle(new Search().Name("MuteToggle"), false);
+// Or find and check directly
+var progress = await Find<Slider>(Name("ProgressBar"));
+Assert.AreEqual(0.5f, progress.value, 0.1f);
 ```
 
-### AssertSlider
-
-Assert that a slider has an expected value:
+### Interactable State
 
 ```csharp
-// Verify slider value (with default tolerance of 0.01)
-AssertSlider(new Search().Name("VolumeSlider"), 0.75f);
+// Find and check interactable
+var submitBtn = await Find<Button>(Name("SubmitButton"));
+Assert.IsTrue(submitBtn.interactable, "Submit should be interactable");
 
-// With custom tolerance
-AssertSlider(new Search().Name("ProgressBar"), 0.5f, tolerance: 0.1f);
-```
-
-### AssertInteractable
-
-Assert that a selectable element is interactable (or not):
-
-```csharp
-// Verify button is interactable
-AssertInteractable(new Search().Name("SubmitButton"), true);
-
-// Verify button is disabled
-AssertInteractable(new Search().Name("LockedFeature"), false);
+var lockedBtn = await Find<Button>(Name("LockedFeature"));
+Assert.IsFalse(lockedBtn.interactable, "Locked feature should be disabled");
 ```
 
 ## Static Path Assertions
 
-Access game state via reflection using dot-separated paths. Useful when tests don't have direct assembly references.
+Access game state via reflection using `Search.Static()`. Supports dot-separated paths to static fields, properties, and nested members. Useful when tests don't have direct assembly references.
 
-### Assert (Truthy)
+### Search.Static()
 
-Assert that a static path resolves to a "truthy" value (not null, not zero, not false, not empty):
+Create a Search object from a static path:
+
+```csharp
+// Access static properties
+var health = Search.Static("PlayerManager.Instance.Health").FloatValue;
+var name = Search.Static("Player.Instance.Name").StringValue;
+var isReady = Search.Static("GameManager.Instance.IsReady").BoolValue;
+
+// Navigate to nested properties
+var maxHealth = Search.Static("Player.Instance.DamageController").Property("MaxHealth").FloatValue;
+
+// Get typed values
+var score = Search.Static("GameManager.Instance").GetValue<int>("Score");
+```
+
+### Using NUnit Assertions
+
+Use standard NUnit assertions with `.Value` to validate static path values:
 
 ```csharp
 // Verify instance exists
-Assert("GameManager.Instance");
+Assert.IsNotNull(Search.Static("GameManager.Instance").Value);
 
 // Verify boolean is true
-Assert("GameManager.Instance.IsReady");
+Assert.IsTrue(Search.Static("GameManager.Instance.IsReady").BoolValue);
 
-// Verify value is non-zero
-Assert("Player.Instance.Health");
-```
-
-### Assert<T> (Equals)
-
-Assert that a static path equals a specific value:
-
-```csharp
 // Verify specific value
-Assert("GameManager.Instance.Score", 100);
+Assert.AreEqual(100, Search.Static("GameManager.Instance.Score").Value);
 
 // Verify string value
-Assert("Player.Instance.Name", "TestPlayer");
+Assert.AreEqual("TestPlayer", Search.Static("Player.Instance.Name").Value);
 
-// Verify enum value
-Assert("GameManager.Instance.State", GameState.Playing);
+// Comparisons
+Assert.Greater(Search.Static("Player.Instance.Score").Value, 0);
+Assert.Less(Search.Static("Game.TimeRemaining").Value, 60);
 ```
 
-### AssertGreater
+### Value Properties
 
-Assert that a numeric value is greater than expected:
+| Property | Description | Example |
+|----------|-------------|---------|
+| `Value` | Get raw object value | `.Value` |
+| `StringValue` | Get string value | `.StringValue` |
+| `BoolValue` | Get boolean value | `.BoolValue` |
+| `IntValue` | Get integer value | `.IntValue` |
+| `FloatValue` | Get float value | `.FloatValue` |
+| `ArrayValue` | Get array as object[] | `.ArrayValue` |
+
+### Iterating Arrays
+
+Static paths that resolve to arrays can be iterated:
 
 ```csharp
-// Verify score is positive
-AssertGreater("GameManager.Instance.Score", 0);
-
-// Verify health above threshold
-AssertGreater("Player.Instance.Health", 50.0);
-```
-
-### AssertLess
-
-Assert that a numeric value is less than expected:
-
-```csharp
-// Verify time remaining
-AssertLess("GameManager.Instance.TimeRemaining", 60.0);
-
-// Verify damage is capped
-AssertLess("Player.Instance.DamageDealt", 1000);
+// Iterate over items
+foreach (var item in Search.Static("Inventory.Items"))
+{
+    var name = item.Property("Name").StringValue;
+    var count = item.Property("Count").IntValue;
+}
 ```
 
 ## Wait Methods
@@ -193,10 +191,10 @@ Wait for a static path to become truthy:
 
 ```csharp
 // Wait for game manager to be ready
-await WaitFor("GameManager.Instance.IsReady");
+await WaitFor(Search.Static("GameManager.Instance.IsReady"));
 
 // Wait for player to spawn
-await WaitFor("Player.Instance", timeout: 30f);
+await WaitFor(Search.Static("Player.Instance"), timeout: 30f);
 ```
 
 ### WaitFor<T> (Static Path Value)
@@ -205,10 +203,10 @@ Wait for a static path to equal a specific value:
 
 ```csharp
 // Wait for score to reach target
-await WaitFor("GameManager.Instance.Score", 100, timeout: 60f);
+await WaitFor(Search.Static("GameManager.Instance.Score"), 100, timeout: 60f);
 
-// Wait for state change
-await WaitFor("GameManager.Instance.State", GameState.Playing, timeout: 10f);
+// Wait for health to reach value
+await WaitFor(Search.Static("Player.Instance.Health"), 100f, timeout: 10f);
 ```
 
 ## Path Resolution
@@ -231,7 +229,7 @@ Static paths are resolved using reflection:
 
 ## Truthy Values
 
-The `Assert(path)` and `WaitFor(path)` methods check for "truthy" values:
+The `WaitFor(path)` method checks for "truthy" values:
 
 | Type | Truthy | Falsy |
 |------|--------|-------|
@@ -247,34 +245,39 @@ The `Assert(path)` and `WaitFor(path)` methods check for "truthy" values:
 
 ```csharp
 await Click("AddToCart");
-AssertText(new Search().Name("CartCount"), "1");
+var count = await GetValue<string>(Name("CartCount"));
+Assert.AreEqual("1", count);
 ```
 
 ### Wait Then Assert
 
 ```csharp
 await WaitFor(new Search().Name("LoadingComplete"));
-AssertExists(new Search().Name("Dashboard"));
-AssertNotExists(new Search().Name("LoginForm"));
+var dashboard = await Find<Transform>(Name("Dashboard"), required: false);
+Assert.IsNotNull(dashboard, "Dashboard should be visible");
+var loginForm = await Find<Transform>(Name("LoginForm"), required: false);
+Assert.IsNull(loginForm, "Login form should be gone");
 ```
 
 ### Game State Validation
 
 ```csharp
 await Click("StartGame");
-await WaitFor("GameManager.Instance.IsPlaying");
-AssertGreater("Player.Instance.Health", 0);
+await WaitFor(Search.Static("GameManager.Instance.IsPlaying"));
+Assert.Greater(Search.Static("Player.Instance.Health").Value, 0);
 ```
 
 ### Form Validation
 
 ```csharp
-await TextInput(Search.ByAdjacent("Email:"), "test@example.com");
-AssertInteractable(new Search().Name("SubmitButton"), true);
+await TextInput(Adjacent("Email:"), "test@example.com");
+var submitBtn = await Find<Button>(Name("SubmitButton"));
+Assert.IsTrue(submitBtn.interactable, "Submit should be enabled after valid email");
 
 await Click("SubmitButton");
 await WaitForNot(new Search().Name("SubmitButton"));
-AssertExists(new Search().Text("Success"));
+var success = await Find<TMP_Text>(Text("Success"), required: false);
+Assert.IsNotNull(success, "Success message should appear");
 ```
 
 ## Related Pages

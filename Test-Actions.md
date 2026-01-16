@@ -28,10 +28,10 @@ Overview of all available test actions in UITest.
 ### Drag Actions
 | Method | Description |
 |--------|-------------|
-| `Drag(search, delta, duration)` | Drag by offset |
-| `DragTo(source, target, duration)` | Drag to element |
-| `DragFromTo(from, to, duration)` | Drag between positions |
-| `DragSlider(search, from, to)` | Drag slider |
+| `Drag(search, delta, duration, holdTime)` | Drag by offset (0.5s hold, 1s drag default) |
+| `DragTo(source, target, duration, holdTime)` | Drag to element |
+| `DragFromTo(from, to, duration, holdTime)` | Drag between positions |
+| `DragSlider(search, from, to, duration, holdTime)` | Drag slider |
 | `Scroll(search, delta)` | Scroll wheel input |
 | `Swipe(search, direction)` | Swipe gesture |
 
@@ -56,19 +56,19 @@ Overview of all available test actions in UITest.
 
 [[Wait and Find]] - Full documentation
 
-### Assertions
+### Assertions (NUnit)
+| Pattern | Description |
+|---------|-------------|
+| `Assert.IsNotNull(await Find<T>(..., required: false))` | Assert element exists |
+| `Assert.IsNull(await Find<T>(..., required: false))` | Assert element doesn't exist |
+| `Assert.AreEqual(expected, await GetValue<string>(...))` | Assert element text matches |
+| `Assert.IsTrue(await GetValue<bool>(...))` | Assert toggle is on |
+| `Assert.AreEqual(expected, await GetValue<float>(...), tolerance)` | Assert slider value |
+| `Assert.IsTrue(button.interactable)` | Assert interactable state |
+
+### Wait Methods
 | Method | Description |
 |--------|-------------|
-| `AssertExists(search)` | Assert element exists |
-| `AssertNotExists(search)` | Assert element doesn't exist |
-| `AssertText(search, text)` | Assert element text matches |
-| `AssertToggle(search, on)` | Assert toggle state |
-| `AssertSlider(search, value)` | Assert slider value |
-| `AssertInteractable(search, interactable)` | Assert interactable state |
-| `Assert(path)` | Assert static path is truthy |
-| `Assert<T>(path, expected)` | Assert static path equals value |
-| `AssertGreater(path, value)` | Assert numeric path > value |
-| `AssertLess(path, value)` | Assert numeric path < value |
 | `WaitFor(search)` | Wait for element to exist |
 | `WaitFor(search, text)` | Wait for text match |
 | `WaitFor(search, on)` | Wait for toggle state |
@@ -77,6 +77,25 @@ Overview of all available test actions in UITest.
 | `WaitFor<T>(path, expected)` | Wait for static path value |
 
 [[Assertions]] - Full documentation
+
+### Reflection Access
+| Method | Description |
+|--------|-------------|
+| `Search.Static(path)` | Access static fields/properties via reflection |
+| `.Property(name)` | Navigate to nested property |
+| `.Value` | Get raw object value |
+| `.StringValue` | Get string value |
+| `.BoolValue` | Get boolean value |
+| `.IntValue` | Get integer value |
+| `.FloatValue` | Get float value |
+| `.ArrayValue` | Get array as object[] |
+| `.GetValue<T>(path)` | Get typed value at sub-path |
+| `.GetValue<string[]>(path)` | Get string array |
+| `.GetValue<int[]>(path)` | Get int array |
+| `.GetValue<float[]>(path)` | Get float array |
+| `foreach (var item in Search.Static(arrayPath))` | Iterate over array items |
+
+[[Reflection Access]] - Full documentation
 
 ## Basic Test Structure
 
@@ -158,4 +177,5 @@ if (element != null)
 - [[Gesture Input]]
 - [[Wait and Find]]
 - [[Assertions]]
+- [[Reflection Access]]
 - [[Search Queries]]
