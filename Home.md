@@ -61,7 +61,7 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Search.Name]] - Find by GameObject name
 - [[Search.Text]] - Find by text content
 - [[Search.Type]] - Find by component type
-- [[Search.Sprite]] - Find by sprite/icon name
+- [[Search.Texture]] - Find by texture/sprite name
 - [[Search.Path]] - Find by hierarchy path
 - [[Search.Tag]] - Find by Unity tag
 - [[Search.Any]] - Find by name, text, sprite, or path

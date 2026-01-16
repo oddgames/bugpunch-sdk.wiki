@@ -16,7 +16,7 @@
 - [[Search.Name]]
 - [[Search.Text]]
 - [[Search.Type]]
-- [[Search.Sprite]]
+- [[Search.Texture]]
 - [[Search.Path]]
 - [[Search.Tag]]
 - [[Search.Any]]
