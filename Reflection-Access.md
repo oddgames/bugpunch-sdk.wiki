@@ -83,6 +83,10 @@ Get typed values from static paths:
 | `BoolValue` | bool | Boolean value |
 | `IntValue` | int | Integer value |
 | `FloatValue` | float | Float value |
+| `Vector3Value` | Vector3 | Vector3 from static path or transform position |
+| `Vector2Value` | Vector2 | Vector2 from static path or RectTransform position |
+| `ColorValue` | Color | Color from static path or Image/Text color |
+| `QuaternionValue` | Quaternion | Quaternion from static path or transform rotation |
 | `ArrayValue` | object[] | Array as object[] |
 
 ```csharp
@@ -102,6 +106,30 @@ float health = path.Property("Health").FloatValue;
 
 // Raw object
 object data = path.Property("CustomData").Value;
+```
+
+### Unity Type Values
+
+Access Unity types directly from static paths or UI elements:
+
+```csharp
+// Vector3 from static path
+var position = Search.Static("Player.Instance.Transform.position").Vector3Value;
+
+// Vector2 from UI element (gets RectTransform.anchoredPosition)
+var uiPos = new Search().Name("Button").Vector2Value;
+
+// Color from static path
+var color = Search.Static("Theme.PrimaryColor").ColorValue;
+
+// Color from UI element (gets Image or Text color)
+var btnColor = new Search().Name("SubmitButton").ColorValue;
+
+// Quaternion from static path
+var rotation = Search.Static("Player.Instance.Transform.rotation").QuaternionValue;
+
+// Quaternion from UI element (gets transform rotation)
+var uiRotation = new Search().Name("RotatedPanel").QuaternionValue;
 ```
 
 ## GetValue<T>

@@ -165,9 +165,163 @@ var navButtons = await FindAll<Button>(
 Assert.Greater(navButtons.Count, 0, "Navigation should be at bottom");
 ```
 
+## Spatial Positioning Helpers
+
+Compare positions and relationships between UI elements. These methods work on any Search result.
+
+### Screen Position Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `ScreenCenter` | Vector2 | Screen-space center position of the element |
+| `ScreenBounds` | Rect | Screen-space bounding rectangle |
+
+```csharp
+// Get screen position of an element
+var center = new Search().Name("Button").ScreenCenter;
+var bounds = new Search().Name("Panel").ScreenBounds;
+
+// Use in assertions
+Assert.Greater(new Search().Name("Header").ScreenCenter.y,
+               new Search().Name("Footer").ScreenCenter.y);
+```
+
+### World Position Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `WorldPosition` | Vector3 | World-space transform position |
+| `WorldBounds` | Bounds | World-space bounds from Renderer or Collider |
+
+```csharp
+// Get world position (useful for 3D objects)
+var pos = new Search().Name("Player").WorldPosition;
+var bounds = new Search().Name("Enemy").WorldBounds;
+```
+
+### Relative Position Methods
+
+Compare positions between two elements:
+
+| Method | Description |
+|--------|-------------|
+| `IsAbove(other)` | True if this element is above another (screen Y) |
+| `IsBelow(other)` | True if this element is below another |
+| `IsLeftOf(other)` | True if this element is to the left |
+| `IsRightOf(other)` | True if this element is to the right |
+| `DistanceTo(other)` | Screen-space distance between centers |
+| `WorldDistanceTo(other)` | World-space distance between positions |
+
+```csharp
+var header = new Search().Name("Header");
+var footer = new Search().Name("Footer");
+var leftPanel = new Search().Name("LeftPanel");
+var rightPanel = new Search().Name("RightPanel");
+
+// Position assertions
+Assert.IsTrue(header.IsAbove(footer));
+Assert.IsTrue(leftPanel.IsLeftOf(rightPanel));
+
+// Distance checks
+var distance = header.DistanceTo(footer);
+Assert.Greater(distance, 100f, "Header and footer should be far apart");
+```
+
+### Overlap and Containment
+
+| Method | Description |
+|--------|-------------|
+| `Overlaps(other)` | True if screen bounds overlap |
+| `Contains(other)` | True if this element fully contains another |
+| `WorldIntersects(other)` | True if world bounds intersect |
+| `WorldContains(other)` | True if world bounds fully contain another |
+
+```csharp
+var container = new Search().Name("Container");
+var child = new Search().Name("ChildElement");
+
+Assert.IsTrue(container.Contains(child), "Container should contain child");
+Assert.IsTrue(container.Overlaps(child), "Container should overlap child");
+```
+
+### Alignment Checks
+
+| Method | Description |
+|--------|-------------|
+| `IsHorizontallyAligned(other, tolerance)` | True if Y centers match (within tolerance) |
+| `IsVerticallyAligned(other, tolerance)` | True if X centers match (within tolerance) |
+
+```csharp
+var label = new Search().Name("Label");
+var input = new Search().Name("InputField");
+
+// Check horizontal alignment (same row)
+Assert.IsTrue(label.IsHorizontallyAligned(input, 5f),
+              "Label and input should be on same row");
+
+// Check vertical alignment (same column)
+var btn1 = new Search().Name("Button1");
+var btn2 = new Search().Name("Button2");
+Assert.IsTrue(btn1.IsVerticallyAligned(btn2, 10f));
+```
+
+### Depth Checks (3D)
+
+| Method | Description |
+|--------|-------------|
+| `IsInFrontOf(other)` | True if closer to camera |
+| `IsBehind(other)` | True if further from camera |
+
+```csharp
+var foreground = new Search().Name("ForegroundObject");
+var background = new Search().Name("BackgroundObject");
+
+Assert.IsTrue(foreground.IsInFrontOf(background));
+Assert.IsTrue(background.IsBehind(foreground));
+```
+
+### Common Patterns
+
+#### Verify UI Layout
+
+```csharp
+[UITest]
+public class LayoutTest : UITestBehaviour
+{
+    protected override async UniTask Test()
+    {
+        var header = new Search().Name("Header");
+        var content = new Search().Name("Content");
+        var footer = new Search().Name("Footer");
+
+        // Verify vertical ordering
+        Assert.IsTrue(header.IsAbove(content));
+        Assert.IsTrue(content.IsAbove(footer));
+
+        // Verify content is between header and footer
+        Assert.IsTrue(content.ScreenCenter.y < header.ScreenCenter.y);
+        Assert.IsTrue(content.ScreenCenter.y > footer.ScreenCenter.y);
+    }
+}
+```
+
+#### Verify Button Row
+
+```csharp
+// Verify buttons are in a horizontal row
+var cancel = new Search().Name("CancelButton");
+var confirm = new Search().Name("ConfirmButton");
+
+Assert.IsTrue(cancel.IsHorizontallyAligned(confirm, 5f),
+              "Buttons should be on same row");
+Assert.IsTrue(cancel.IsLeftOf(confirm),
+              "Cancel should be left of Confirm");
+```
+
 ## Related Pages
 
 - [[Search Queries]]
 - [[Search.Hierarchy]]
 - [[Search.Ordering]]
 - [[Search Chaining]]
+- [[Reflection Access]]
