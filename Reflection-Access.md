@@ -379,6 +379,85 @@ await WaitFor(Search.Static("Game.State"), "Playing", timeout: 10f);
 | `float`, `double` | != 0 | 0 |
 | `string` | not empty | null or "" |
 
+## Component Access
+
+Get a component from a GameObject and access its properties via reflection using `.Component<T>()` or `.Component(string)`:
+
+```csharp
+// Get Rigidbody component and set isKinematic
+Search.Static("GameModeDrag.Instance.competitorControllers[1]")
+    .Component<Rigidbody>()
+    .Property("isKinematic")
+    .SetValue(true);
+
+// String-based version (useful when type isn't available at compile time)
+Search.Static("Player.Instance")
+    .Component("Rigidbody")
+    .Property("velocity")
+    .SetValue(Vector3.zero);
+
+// From UI element searches
+new Search().Name("CarController")
+    .Component<Rigidbody>()
+    .Property("isKinematic")
+    .SetValue(true);
+
+// Access custom component properties
+new Search().Name("Player")
+    .Component("PlayerStats")
+    .Property("health")
+    .SetValue(100f);
+```
+
+### Component vs Property
+
+- **Component<T>()** / **Component(string)**: Gets a Unity component from a GameObject. Use when you need to access a component that exists on the object.
+- **Property()**: Navigates to a property or field on the current object. Use when you have a reference and want to access its members.
+
+```csharp
+// If Chassis IS a Rigidbody property on the controller:
+Search.Static("GameModeDrag.Instance.competitorControllers[1]")
+    .Property("Chassis")           // Chassis is a Rigidbody
+    .Property("isKinematic")       // Access Rigidbody properties
+    .SetValue(true);
+
+// If you need to get a component from the controller's GameObject:
+Search.Static("GameModeDrag.Instance.competitorControllers[1]")
+    .Component<Rigidbody>()        // GetComponent<Rigidbody>()
+    .Property("isKinematic")
+    .SetValue(true);
+```
+
+## SetValue
+
+Set property or field values via reflection using `.SetValue()`:
+
+```csharp
+// Set property via Property() chain
+Search.Static("GameManager.Instance")
+    .Property("Score")
+    .SetValue(100);
+
+// Set on component accessed via Component()
+Search.Static("Player.Instance")
+    .Component<Rigidbody>()
+    .Property("isKinematic")
+    .SetValue(true);
+
+// Set on UI element property
+new Search().Name("VolumeSlider")
+    .Property("value")
+    .SetValue(0.5f);
+
+// Chain multiple Property() calls then SetValue
+Search.Static("Config.Instance")
+    .Property("Audio")
+    .Property("MasterVolume")
+    .SetValue(0.8f);
+```
+
+**Note**: `SetValue()` only works on properties accessed via `.Property()`. It won't work directly on `Search.Static()` results.
+
 ## Common Patterns
 
 ### Game State Validation
