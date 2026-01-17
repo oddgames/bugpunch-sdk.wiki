@@ -439,49 +439,49 @@ Search.Static("GameModeDrag.Instance.competitorControllers[1]")
 
 ## Creating Instances
 
-Create new instances of types for test data using `Search.New<T>()`:
+Create new instances of types for test data using `Search.New()`:
 
 ```csharp
-// Create from JSON
+// Create from JSON with generic type
 var player = Search.New<PlayerData>(@"{ ""Name"": ""Test"", ""Health"": 100 }");
 var data = player.Value as PlayerData;
 
+// Create from JSON by type name (no generic needed)
+var player2 = Search.New("PlayerData", @"{ ""Name"": ""Test"", ""Health"": 100 }");
+
 // Create empty instance and set properties
-var empty = Search.New<PlayerData>();
+var empty = Search.New("PlayerData");
 empty.Property("Name").SetValue("Test");
 empty.Property("Health").SetValue(100f);
 
-// Create and use directly
-var stats = Search.New<PlayerStats>(@"{ ""Level"": 5 }").Value as PlayerStats;
-
 // Use with SetValue to assign to game state
-var newData = Search.New<PlayerData>(@"{ ""Name"": ""TestPlayer"" }");
+var newData = Search.New("PlayerData", @"{ ""Name"": ""TestPlayer"" }");
 Search.Static("GameManager.Instance").Property("PlayerData").SetValue(newData.Value);
 ```
 
 ## JSON Serialization
 
-Serialize and deserialize values to/from JSON using `GetJson()` and `SetJson()`:
+Serialize and deserialize values to/from JSON using `Serialize()` and `Deserialize()` (uses Newtonsoft.Json):
 
-### GetJson()
+### Serialize()
 
 Serialize the current value to a JSON string:
 
 ```csharp
 // Get JSON of current state
-var json = Search.Static("Player.Instance").Property("Stats").GetJson();
+var json = Search.Static("Player.Instance").Property("Stats").Serialize();
 
 // Get formatted/indented JSON
-var prettyJson = Search.Static("Config.Instance").Property("Settings").GetJson(indented: true);
+var prettyJson = Search.Static("Config.Instance").Property("Settings").Serialize(indented: true);
 
 // Useful for debugging
-Debug.Log(Search.Static("GameManager.Instance").Property("PlayerData").GetJson(true));
+Debug.Log(Search.Static("GameManager.Instance").Property("PlayerData").Serialize(true));
 
 // Save state for later restoration
-var savedState = Search.Static("LevelManager.Instance").Property("LevelData").GetJson();
+var savedState = Search.Static("LevelManager.Instance").Property("LevelData").Serialize();
 ```
 
-### SetJson()
+### Deserialize()
 
 Deserialize JSON and set it as the property value. The JSON is automatically deserialized to match the property's type:
 
@@ -489,22 +489,22 @@ Deserialize JSON and set it as the property value. The JSON is automatically des
 // Set a complex object from JSON
 Search.Static("GameManager.Instance")
     .Property("PlayerData")
-    .SetJson(@"{ ""Name"": ""TestPlayer"", ""Score"": 100, ""Health"": 100.0 }");
+    .Deserialize(@"{ ""Name"": ""TestPlayer"", ""Score"": 100, ""Health"": 100.0 }");
 
 // Set an array from JSON
 Search.Static("Config.Instance")
     .Property("Waypoints")
-    .SetJson(@"[{""x"":0,""y"":1,""z"":0},{""x"":10,""y"":1,""z"":5}]");
+    .Deserialize(@"[{""x"":0,""y"":1,""z"":0},{""x"":10,""y"":1,""z"":5}]");
 
 // Restore previously saved state
 Search.Static("LevelManager.Instance")
     .Property("LevelData")
-    .SetJson(savedState);
+    .Deserialize(savedState);
 
 // Set test data for a test scenario
 Search.Static("Inventory.Instance")
     .Property("Items")
-    .SetJson(@"[
+    .Deserialize(@"[
         { ""Id"": ""sword"", ""Count"": 1 },
         { ""Id"": ""potion"", ""Count"": 5 }
     ]");
@@ -519,23 +519,23 @@ public void SetUp()
 {
     Search.Static("GameManager.Instance")
         .Property("PlayerData")
-        .SetJson(@"{ ""Name"": ""Test"", ""Level"": 1, ""XP"": 0 }");
+        .Deserialize(@"{ ""Name"": ""Test"", ""Level"": 1, ""XP"": 0 }");
 }
 
 // Snapshot and restore pattern
-var originalState = Search.Static("Config.Instance").Property("Settings").GetJson();
+var originalState = Search.Static("Config.Instance").Property("Settings").Serialize();
 try
 {
     // Modify settings for test
     Search.Static("Config.Instance").Property("Settings")
-        .SetJson(@"{ ""Difficulty"": ""Hard"", ""Volume"": 0 }");
+        .Deserialize(@"{ ""Difficulty"": ""Hard"", ""Volume"": 0 }");
 
     // Run test...
 }
 finally
 {
     // Restore original settings
-    Search.Static("Config.Instance").Property("Settings").SetJson(originalState);
+    Search.Static("Config.Instance").Property("Settings").Deserialize(originalState);
 }
 ```
 
