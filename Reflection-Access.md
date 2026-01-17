@@ -437,6 +437,28 @@ Search.Static("GameModeDrag.Instance.competitorControllers[1]")
     .SetValue(true);
 ```
 
+## Creating Instances
+
+Create new instances of types for test data using `Search.New<T>()`:
+
+```csharp
+// Create from JSON
+var player = Search.New<PlayerData>(@"{ ""Name"": ""Test"", ""Health"": 100 }");
+var data = player.Value as PlayerData;
+
+// Create empty instance and set properties
+var empty = Search.New<PlayerData>();
+empty.Property("Name").SetValue("Test");
+empty.Property("Health").SetValue(100f);
+
+// Create and use directly
+var stats = Search.New<PlayerStats>(@"{ ""Level"": 5 }").Value as PlayerStats;
+
+// Use with SetValue to assign to game state
+var newData = Search.New<PlayerData>(@"{ ""Name"": ""TestPlayer"" }");
+Search.Static("GameManager.Instance").Property("PlayerData").SetValue(newData.Value);
+```
+
 ## JSON Serialization
 
 Serialize and deserialize values to/from JSON using `GetJson()` and `SetJson()`:
