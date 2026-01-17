@@ -100,12 +100,12 @@ Overview of all available test actions in UITest.
 ### GameObject Manipulation
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `.Disable()` | `ActiveState` | Disable a GameObject (sets active to false) |
-| `.Enable()` | `ActiveState` | Enable a GameObject (sets active to true, finds inactive) |
-| `.Freeze()` | `FreezeState` | Freeze rigidbodies (zero velocity + kinematic) |
-| `.Teleport(Vector3)` | `PositionState` | Move transform to world position instantly |
-| `.NoClip()` | `ColliderState` | Disable all colliders (pass through objects) |
-| `.Clip()` | `ColliderState` | Enable all colliders (restore collisions) |
+| `.Disable()` | `UniTask<ActiveState>` | Disable a GameObject (sets active to false) |
+| `.Enable()` | `UniTask<ActiveState>` | Enable a GameObject (sets active to true, finds inactive) |
+| `.Freeze()` | `UniTask<FreezeState>` | Freeze rigidbodies (zero velocity + kinematic) |
+| `.Teleport(Vector3)` | `UniTask<PositionState>` | Move transform to world position instantly |
+| `.NoClip()` | `UniTask<ColliderState>` | Disable all colliders (pass through objects) |
+| `.Clip()` | `UniTask<ColliderState>` | Enable all colliders (restore collisions) |
 
 [[GameObject Manipulation]] - Full documentation
 
