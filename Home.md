@@ -87,7 +87,7 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Search Chaining]] - Combine multiple conditions
 
 **Reflection**
-- [[Reflection Access]] - Search.Static(), Property(), game state access
+- [[Reflection Access]] - Search.Reflect(), Property(), game state access
 - [[Indexers]] - Array, list, and dictionary access
 
 ### Test Actions

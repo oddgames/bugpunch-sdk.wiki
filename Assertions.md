@@ -1,6 +1,6 @@
 # Assertions
 
-Use standard NUnit assertions with UITest's `Find`, `GetValue`, and `Search.Static()` to validate UI state and game values.
+Use standard NUnit assertions with UITest's `Find`, `GetValue`, and `Search.Reflect()` to validate UI state and game values.
 
 ## UI Element Assertions
 
@@ -67,23 +67,23 @@ Assert.IsFalse(lockedBtn.interactable, "Locked feature should be disabled");
 
 ## Static Path Assertions
 
-Access game state via reflection using `Search.Static()`. Supports dot-separated paths to static fields, properties, and nested members. Useful when tests don't have direct assembly references.
+Access game state via reflection using `Search.Reflect()`. Supports dot-separated paths to static fields, properties, and nested members. Useful when tests don't have direct assembly references.
 
-### Search.Static()
+### Search.Reflect()
 
 Create a Search object from a static path:
 
 ```csharp
 // Access static properties
-var health = Search.Static("PlayerManager.Instance.Health").FloatValue;
-var name = Search.Static("Player.Instance.Name").StringValue;
-var isReady = Search.Static("GameManager.Instance.IsReady").BoolValue;
+var health = Search.Reflect("PlayerManager.Instance.Health").FloatValue;
+var name = Search.Reflect("Player.Instance.Name").StringValue;
+var isReady = Search.Reflect("GameManager.Instance.IsReady").BoolValue;
 
 // Navigate to nested properties
-var maxHealth = Search.Static("Player.Instance.DamageController").Property("MaxHealth").FloatValue;
+var maxHealth = Search.Reflect("Player.Instance.DamageController").Property("MaxHealth").FloatValue;
 
 // Get typed values
-var score = Search.Static("GameManager.Instance").GetValue<int>("Score");
+var score = Search.Reflect("GameManager.Instance").GetValue<int>("Score");
 ```
 
 ### Using NUnit Assertions
@@ -92,20 +92,20 @@ Use standard NUnit assertions with `.Value` to validate static path values:
 
 ```csharp
 // Verify instance exists
-Assert.IsNotNull(Search.Static("GameManager.Instance").Value);
+Assert.IsNotNull(Search.Reflect("GameManager.Instance").Value);
 
 // Verify boolean is true
-Assert.IsTrue(Search.Static("GameManager.Instance.IsReady").BoolValue);
+Assert.IsTrue(Search.Reflect("GameManager.Instance.IsReady").BoolValue);
 
 // Verify specific value
-Assert.AreEqual(100, Search.Static("GameManager.Instance.Score").Value);
+Assert.AreEqual(100, Search.Reflect("GameManager.Instance.Score").Value);
 
 // Verify string value
-Assert.AreEqual("TestPlayer", Search.Static("Player.Instance.Name").Value);
+Assert.AreEqual("TestPlayer", Search.Reflect("Player.Instance.Name").Value);
 
 // Comparisons
-Assert.Greater(Search.Static("Player.Instance.Score").Value, 0);
-Assert.Less(Search.Static("Game.TimeRemaining").Value, 60);
+Assert.Greater(Search.Reflect("Player.Instance.Score").Value, 0);
+Assert.Less(Search.Reflect("Game.TimeRemaining").Value, 60);
 ```
 
 ### Value Properties
@@ -125,7 +125,7 @@ Static paths that resolve to arrays can be iterated:
 
 ```csharp
 // Iterate over items
-foreach (var item in Search.Static("Inventory.Items"))
+foreach (var item in Search.Reflect("Inventory.Items"))
 {
     var name = item.Property("Name").StringValue;
     var count = item.Property("Count").IntValue;
@@ -191,10 +191,10 @@ Wait for a static path to become truthy:
 
 ```csharp
 // Wait for game manager to be ready
-await WaitFor(Search.Static("GameManager.Instance.IsReady"));
+await WaitFor(Search.Reflect("GameManager.Instance.IsReady"));
 
 // Wait for player to spawn
-await WaitFor(Search.Static("Player.Instance"), timeout: 30f);
+await WaitFor(Search.Reflect("Player.Instance"), timeout: 30f);
 ```
 
 ### WaitFor<T> (Static Path Value)
@@ -203,10 +203,10 @@ Wait for a static path to equal a specific value:
 
 ```csharp
 // Wait for score to reach target
-await WaitFor(Search.Static("GameManager.Instance.Score"), 100, timeout: 60f);
+await WaitFor(Search.Reflect("GameManager.Instance.Score"), 100, timeout: 60f);
 
 // Wait for health to reach value
-await WaitFor(Search.Static("Player.Instance.Health"), 100f, timeout: 10f);
+await WaitFor(Search.Reflect("Player.Instance.Health"), 100f, timeout: 10f);
 ```
 
 ## Path Resolution
@@ -263,8 +263,8 @@ Assert.IsNull(loginForm, "Login form should be gone");
 
 ```csharp
 await Click("StartGame");
-await WaitFor(Search.Static("GameManager.Instance.IsPlaying"));
-Assert.Greater(Search.Static("Player.Instance.Health").Value, 0);
+await WaitFor(Search.Reflect("GameManager.Instance.IsPlaying"));
+Assert.Greater(Search.Reflect("Player.Instance.Health").Value, 0);
 ```
 
 ### Form Validation

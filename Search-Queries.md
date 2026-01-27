@@ -28,7 +28,7 @@ await Click(new Search().Type<Button>());
 Static path access (works anywhere):
 
 ```csharp
-var health = Search.Static("Player.Instance.Health").FloatValue;
+var health = Search.Reflect("Player.Instance.Health").FloatValue;
 ```
 
 ## Search Methods
@@ -49,7 +49,7 @@ var health = Search.Static("Player.Instance.Health").FloatValue;
 
 | Method | Description |
 |--------|-------------|
-| `Search.Static(path)` | Access static fields/properties via reflection |
+| `Search.Reflect(path)` | Access static fields/properties via reflection |
 
 ## Wildcard Patterns
 
@@ -182,22 +182,22 @@ See [[Availability Filtering]] for more details.
 
 ## Static Path Access
 
-`Search.Static()` creates a Search from a static path, allowing access to game state via reflection:
+`Search.Reflect()` creates a Search from a static path, allowing access to game state via reflection:
 
 ```csharp
 // Access static values
-var health = Search.Static("Player.Instance.Health").FloatValue;
-var name = Search.Static("Player.Instance.Name").StringValue;
+var health = Search.Reflect("Player.Instance.Health").FloatValue;
+var name = Search.Reflect("Player.Instance.Name").StringValue;
 
 // Navigate nested properties
-var maxHealth = Search.Static("Player.Instance.DamageController").Property("MaxHealth").FloatValue;
+var maxHealth = Search.Reflect("Player.Instance.DamageController").Property("MaxHealth").FloatValue;
 
 // Use with NUnit assertions
-Assert.IsTrue(Search.Static("GameManager.Instance.IsReady").BoolValue);
-Assert.Greater(Search.Static("Player.Instance.Score").Value, 0);
+Assert.IsTrue(Search.Reflect("GameManager.Instance.IsReady").BoolValue);
+Assert.Greater(Search.Reflect("Player.Instance.Score").Value, 0);
 
 // Iterate arrays
-foreach (var item in Search.Static("Inventory.Items"))
+foreach (var item in Search.Reflect("Inventory.Items"))
 {
     var itemName = item.Property("Name").StringValue;
 }

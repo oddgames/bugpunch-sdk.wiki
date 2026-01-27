@@ -81,7 +81,7 @@ Overview of all available test actions in UITest.
 ### Reflection Access
 | Method | Description |
 |--------|-------------|
-| `Search.Static(path)` | Access static fields/properties via reflection |
+| `Search.Reflect(path)` | Access static fields/properties via reflection |
 | `.Property(name)` | Navigate to nested property |
 | `.Value` | Get raw object value |
 | `.StringValue` | Get string value |
@@ -93,7 +93,7 @@ Overview of all available test actions in UITest.
 | `.GetValue<string[]>(path)` | Get string array |
 | `.GetValue<int[]>(path)` | Get int array |
 | `.GetValue<float[]>(path)` | Get float array |
-| `foreach (var item in Search.Static(arrayPath))` | Iterate over array items |
+| `foreach (var item in Search.Reflect(arrayPath))` | Iterate over array items |
 
 [[Reflection Access]] - Full documentation
 

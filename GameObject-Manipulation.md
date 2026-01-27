@@ -9,7 +9,7 @@ All manipulation methods are **async** and wait up to 10 seconds (configurable) 
 ```csharp
 // Via Search (async - require await)
 await new Search().Name("Player").Freeze();
-await Search.Static("GameManager.Instance.player").NoClip();
+await Search.Reflect("GameManager.Instance.player").NoClip();
 
 // Via UITestBehaviour helpers
 await Freeze(Name("Player"));
@@ -41,7 +41,7 @@ await new Search().Name("TutorialPanel").Disable();
 await new Search().Name("TutorialPanel").Enable();
 
 // Via Static path
-await Search.Static("GameManager.Instance.tutorialPanel").Disable();
+await Search.Reflect("GameManager.Instance.tutorialPanel").Disable();
 
 // Custom timeout (default is 10 seconds)
 await new Search().Name("TutorialPanel").Disable(searchTime: 5f);
@@ -59,7 +59,7 @@ await new Search().Name("AITruck").Freeze();
 await new Search().Name("Player").Freeze(includeChildren: false);
 
 // Via Static path
-await Search.Static("GameManager.Instance.player").Freeze();
+await Search.Reflect("GameManager.Instance.player").Freeze();
 ```
 
 Freeze sets:
@@ -78,7 +78,7 @@ Move a transform instantly to a world position:
 await new Search().Name("Player").Teleport(new Vector3(100, 0, 50));
 
 // Via Static path
-await Search.Static("GameManager.Instance.player").Teleport(Vector3.zero);
+await Search.Reflect("GameManager.Instance.player").Teleport(Vector3.zero);
 ```
 
 Children maintain their local positions relative to the parent.

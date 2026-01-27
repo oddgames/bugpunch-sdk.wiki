@@ -162,7 +162,7 @@ Iterate over arrays accessed via reflection:
 
 ```csharp
 // Iterate static array
-foreach (var player in Search.Static("GameManager.Players"))
+foreach (var player in Search.Reflect("GameManager.Players"))
 {
     var name = player.Property("Name").StringValue;
     var score = player.Property("Score").IntValue;
@@ -170,7 +170,7 @@ foreach (var player in Search.Static("GameManager.Players"))
 }
 
 // Iterate inventory items
-foreach (var item in Search.Static("Inventory.Instance.Items"))
+foreach (var item in Search.Reflect("Inventory.Instance.Items"))
 {
     var itemName = item.Property("Name").StringValue;
     var quantity = item.Property("Quantity").IntValue;
@@ -178,7 +178,7 @@ foreach (var item in Search.Static("Inventory.Instance.Items"))
 }
 
 // Nested iteration
-foreach (var truck in Search.Static("TruckManager.AllTrucks"))
+foreach (var truck in Search.Reflect("TruckManager.AllTrucks"))
 {
     foreach (var wheel in truck.Property("Wheels"))
     {
