@@ -1,64 +1,79 @@
 # Creating Your First Test
 
-Step-by-step guide to creating and running your first UITest.
+Step-by-step guide to creating and running your first UIAutomation test.
 
 ## 1. Create the Test Script
 
-Create a new C# script in your project:
+Create a new C# script in your project's `Assets/Tests/PlayMode/` folder:
 
 ```csharp
-using Cysharp.Threading.Tasks;
-using ODDGames.UITest;
+using System.Collections;
+using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
+using Cysharp.Threading.Tasks;
+using static ODDGames.UIAutomation.UIAutomation;
 
-[UITest(Feature = "Tutorial", Story = "First test")]
-public class MyFirstTest : UITestBehaviour
+[TestFixture]
+public class MyFirstTests
 {
-    protected override async UniTask Test()
+    [UnityTest]
+    public IEnumerator MyFirstTest()
     {
-        // Your test steps go here
-        Debug.Log("Test started!");
-
-        await Wait(seconds: 1);
-
-        Debug.Log("Test completed!");
+        return UniTask.ToCoroutine(async () =>
+        {
+            Debug.Log("Test started!");
+            await Wait(seconds: 1);
+            Debug.Log("Test completed!");
+        });
     }
 }
 ```
 
-## 2. Add to Scene
+## 2. Set Up Test Assembly
 
-1. Create an empty GameObject in your scene
-2. Attach your test script to it
-3. The test will run automatically when Play mode starts
+Ensure you have a test assembly definition:
+
+1. Create `Assets/Tests/PlayMode/Tests.asmdef`
+2. Configure it to reference:
+   - `ODDGames.UIAutomation`
+   - `UniTask`
+   - `UnityEngine.TestRunner`
+   - `nunit.framework`
 
 ## 3. Run the Test
 
-1. Enter Play mode (Ctrl+P / Cmd+P)
-2. Watch the Console for test output
-3. The test runs automatically
+1. Open **Window > General > Test Runner**
+2. Select **PlayMode** tab
+3. Click **Run All** or select your test and click **Run Selected**
 
 ## Basic Test Example
 
 Here's a simple test that navigates a menu:
 
 ```csharp
-[UITest(Feature = "Navigation", Story = "User can access settings")]
-public class NavigationTest : UITestBehaviour
+[TestFixture]
+public class NavigationTests
 {
-    protected override async UniTask Test()
+    [UnityTest]
+    public IEnumerator UserCanAccessSettings()
     {
-        // Click the Settings button
-        await Click("Settings");
+        return UniTask.ToCoroutine(async () =>
+        {
+            await EnsureSceneLoaded("MainMenuScene");
 
-        // Wait for Settings panel to appear
-        await Wait(Search.ByName("SettingsPanel"), seconds: 5);
+            // Click the Settings button
+            await Click(Name("SettingsButton"));
 
-        // Click Back to return
-        await Click("Back");
+            // Wait for Settings panel to appear
+            await WaitFor(Name("SettingsPanel"), seconds: 5);
 
-        // Verify we're back at main menu
-        await Wait(Search.ByName("MainMenu"), seconds: 5);
+            // Click Back to return
+            await Click(Name("BackButton"));
+
+            // Verify we're back at main menu
+            await WaitFor(Name("MainMenu"), seconds: 5);
+        });
     }
 }
 ```
@@ -68,24 +83,30 @@ public class NavigationTest : UITestBehaviour
 Test that fills out a form:
 
 ```csharp
-[UITest(Feature = "Forms", Story = "User can submit contact form")]
-public class FormTest : UITestBehaviour
+[TestFixture]
+public class FormTests
 {
-    protected override async UniTask Test()
+    [UnityTest]
+    public IEnumerator UserCanSubmitContactForm()
     {
-        // Navigate to form
-        await Click("Contact Us");
+        return UniTask.ToCoroutine(async () =>
+        {
+            await EnsureSceneLoaded("ContactScene");
 
-        // Fill out fields using adjacent labels
-        await TextInput(Search.ByAdjacent("Name:"), "John Doe");
-        await TextInput(Search.ByAdjacent("Email:"), "john@example.com");
-        await TextInput(Search.ByAdjacent("Message:"), "Hello world!");
+            // Navigate to form
+            await Click(Name("ContactUsButton"));
 
-        // Submit
-        await Click("Send");
+            // Fill out fields using adjacent labels
+            await TextInput(Adjacent("Name:"), "John Doe");
+            await TextInput(Adjacent("Email:"), "john@example.com");
+            await TextInput(Adjacent("Message:"), "Hello world!");
 
-        // Verify success
-        await Wait(Search.ByText("Message sent!"), seconds: 10);
+            // Submit
+            await Click(Name("SendButton"));
+
+            // Verify success
+            await WaitFor(Text("Message sent!"), seconds: 10);
+        });
     }
 }
 ```
@@ -94,9 +115,14 @@ public class FormTest : UITestBehaviour
 
 ### 1. Clear Test Names
 
+Use descriptive names that explain the scenario:
+
 ```csharp
-[UITest(Feature = "Authentication", Story = "User can log in with valid credentials")]
-public class LoginWithValidCredentialsTest : UITestBehaviour { }
+[UnityTest]
+public IEnumerator Login_WithValidCredentials_ShowsMainMenu() { }
+
+[UnityTest]
+public IEnumerator Login_WithInvalidPassword_ShowsErrorMessage() { }
 ```
 
 ### 2. One Scenario Per Test
@@ -104,13 +130,13 @@ public class LoginWithValidCredentialsTest : UITestBehaviour { }
 Keep tests focused on a single user flow:
 
 ```csharp
-// Good - single focused scenario
-public class AddItemToCartTest : UITestBehaviour { }
-public class RemoveItemFromCartTest : UITestBehaviour { }
-public class CheckoutTest : UITestBehaviour { }
+// Good - single focused scenarios
+public IEnumerator AddItemToCart_IncreasesCartCount() { }
+public IEnumerator RemoveItemFromCart_DecreasesCartCount() { }
+public IEnumerator Checkout_WithEmptyCart_ShowsWarning() { }
 
 // Avoid - multiple scenarios in one test
-public class CartTest : UITestBehaviour { }  // Does too many things
+public IEnumerator CartTests() { }  // Does too many things
 ```
 
 ### 3. Use Wait for Async UI
@@ -119,43 +145,89 @@ Always wait for UI elements before interacting:
 
 ```csharp
 // Good
-await Click("OpenDialog");
-await Wait(Search.ByName("Dialog"), seconds: 5);
-await Click("Confirm");
+await Click(Name("OpenDialogButton"));
+await WaitFor(Name("Dialog"), seconds: 5);
+await Click(Name("ConfirmButton"));
 
 // Risky - dialog might not be ready
-await Click("OpenDialog");
-await Click("Confirm");  // May fail if dialog hasn't appeared
+await Click(Name("OpenDialogButton"));
+await Click(Name("ConfirmButton"));  // May fail if dialog hasn't appeared
 ```
 
-## Running Tests from Context Menu
+## Setup and Teardown
 
-Right-click your test script in the Inspector for options:
-- **Run Test** - Run the test normally
-- **Run Test (Clear Data)** - Run with PlayerPrefs cleared
+Use NUnit's setup attributes for common setup:
+
+```csharp
+[TestFixture]
+public class GameplayTests
+{
+    [SetUp]
+    public void SetUp()
+    {
+        // Reset game state before each test
+        PlayerPrefs.DeleteAll();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        // Clean up after each test
+    }
+
+    [UnityTest]
+    public IEnumerator SomeTest()
+    {
+        return UniTask.ToCoroutine(async () =>
+        {
+            await EnsureSceneLoaded("GameScene");
+            // Test code...
+        });
+    }
+}
+```
 
 ## Debugging Tests
 
 Add logging to understand test flow:
 
 ```csharp
-protected override async UniTask Test()
+[UnityTest]
+public IEnumerator LoginTest()
 {
-    Debug.Log("Starting login test");
+    return UniTask.ToCoroutine(async () =>
+    {
+        Debug.Log("Starting login test");
 
-    await Click("Login");
-    Debug.Log("Clicked login button");
+        await Click(Name("LoginButton"));
+        Debug.Log("Clicked login button");
 
-    await TextInput(Search.ByAdjacent("Username:"), "testuser");
-    Debug.Log("Entered username");
+        await TextInput(Adjacent("Username:"), "testuser");
+        Debug.Log("Entered username");
 
+        // ...
+    });
+}
+```
+
+## Using Async/Await Directly (Unity 6+)
+
+In Unity 6 and later, you can use async tests directly:
+
+```csharp
+using System.Threading.Tasks;
+
+[Test]
+public async Task MyAsyncTest()
+{
+    await EnsureSceneLoaded("TestScene");
+    await Click(Name("Button"));
     // ...
 }
 ```
 
 ## Next Steps
 
-- [[Test Attributes]] - Add metadata to tests
 - [[Search Queries]] - Learn element finding strategies
 - [[Test Actions]] - All available test actions
 - [[Best Practices]] - Writing maintainable tests

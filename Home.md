@@ -1,4 +1,4 @@
-# UITest Framework
+# UIAutomation Framework
 
 A UI automation testing framework for Unity projects.
 
@@ -8,37 +8,43 @@ A UI automation testing framework for Unity projects.
 
 Add to your `Packages/manifest.json`:
 ```json
-"com.oddgames.uitest": "https://github.com/oddgames/ui-automation.git?path=package#v1.0.52"
+"com.oddgames.uitest": "https://github.com/oddgames/ui-automation.git?path=package#v1.1.0"
 ```
 
 ### 2. Create a Test
 
 ```csharp
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine.TestTools;
 using Cysharp.Threading.Tasks;
-using ODDGames.UITest;
+using static ODDGames.UIAutomation.UIAutomation;
 
-[UITest(Feature = "Login", Story = "User can log in")]
-public class LoginTest : UITestBehaviour
+[TestFixture]
+public class LoginTests
 {
-    protected override async UniTask Test()
+    [UnityTest]
+    public IEnumerator Login_WithValidCredentials_Succeeds()
     {
-        // Wait for login screen
-        await Wait(Name("LoginScreen"), seconds: 10);
+        return UniTask.ToCoroutine(async () =>
+        {
+            await EnsureSceneLoaded("LoginScene");
 
-        // Fill form using adjacent labels
-        await TextInput(Adjacent("Username:"), "testuser");
-        await TextInput(Adjacent("Password:"), "password");
+            // Fill form using adjacent labels
+            await TextInput(Adjacent("Username:"), "testuser");
+            await TextInput(Adjacent("Password:"), "password");
 
-        // Submit and verify
-        await Click("Login");
-        await Wait(Name("MainMenu"), seconds: 10);
+            // Submit and verify
+            await Click(Name("LoginButton"));
+            await WaitFor(Name("MainMenu"), seconds: 10);
+        });
     }
 }
 ```
 
 ### 3. Run the Test
 
-Attach your test script to a GameObject in the scene and enter Play mode.
+Open **Window > General > Test Runner** and run your PlayMode tests.
 
 ## Requirements
 
@@ -52,7 +58,6 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 ### Getting Started
 - [[Installation]]
 - [[Creating Your First Test]]
-- [[Test Attributes]]
 
 ### Search API
 
@@ -95,7 +100,7 @@ Attach your test script to a GameObject in the scene and enter Play mode.
 - [[Text Input]] - TextInput, PressKey, PressKeys
 - [[Drag Actions]] - Drag, DragTo, DragSlider
 - [[Gesture Input]] - Swipe, Pinch, Rotate, TwoFingerSwipe
-- [[Wait and Find]] - Wait, Find, FindAll
+- [[Wait and Find]] - Wait, WaitFor, Find, FindAll
 - [[Assertions]] - NUnit assertions with Find and GetValue
 - [[GameObject Manipulation]] - Disable, Enable, Freeze, Teleport, NoClip, Clip
 

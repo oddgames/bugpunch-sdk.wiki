@@ -1,12 +1,13 @@
 # Installation
 
-Install UITest via Unity Package Manager using a git URL.
+Install UIAutomation via Unity Package Manager using a git URL.
 
 ## Requirements
 
 - Unity 2022.3 or later
 - Input System Package (New Input System)
 - TextMeshPro
+- UniTask
 
 ## Package Manager Installation
 
@@ -15,7 +16,7 @@ Install UITest via Unity Package Manager using a git URL.
 3. Select **Add package from git URL...**
 4. Enter:
    ```
-   https://github.com/oddgames/ui-automation.git?path=package#v1.0.23
+   https://github.com/oddgames/ui-automation.git?path=package#v1.1.0
    ```
 5. Click **Add**
 
@@ -26,7 +27,7 @@ Add to your `Packages/manifest.json`:
 ```json
 {
   "dependencies": {
-    "com.oddgames.uitest": "https://github.com/oddgames/ui-automation.git?path=package#v1.0.23"
+    "com.oddgames.uitest": "https://github.com/oddgames/ui-automation.git?path=package#v1.1.0"
   }
 }
 ```
@@ -36,7 +37,7 @@ Add to your `Packages/manifest.json`:
 Pin to a specific version using git tags:
 
 ```
-https://github.com/oddgames/ui-automation.git?path=package#v1.0.23
+https://github.com/oddgames/ui-automation.git?path=package#v1.1.0
 ```
 
 Or use latest (not recommended for production):
@@ -47,32 +48,42 @@ https://github.com/oddgames/ui-automation.git?path=package
 
 ## Input System Setup
 
-UITest requires the new Input System. Ensure your project is configured:
+UIAutomation requires the new Input System. Ensure your project is configured:
 
 1. **Edit > Project Settings > Player**
 2. Under **Other Settings > Configuration**
 3. Set **Active Input Handling** to **Input System Package (New)**
 
 If using both old and new:
-- Set to **Both** (but New is recommended for UITest)
+- Set to **Both** (but New is recommended for UIAutomation)
 
 ## Verify Installation
 
 After installation, verify:
 
-1. The `ODDGames.UITest` namespace is available
-2. You can extend `UITestBehaviour`
+1. The `ODDGames.UIAutomation` namespace is available
+2. You can use the static `UIAutomation` class
 3. No compilation errors in the Console
 
 ```csharp
-using ODDGames.UITest;
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Cysharp.Threading.Tasks;
+using static ODDGames.UIAutomation.UIAutomation;
 
-public class VerifyInstall : UITestBehaviour
+[TestFixture]
+public class VerifyInstallTests
 {
-    protected override async UniTask Test()
+    [UnityTest]
+    public IEnumerator VerifyInstall()
     {
-        Debug.Log("UITest is installed correctly!");
-        await Wait(seconds: 1);
+        return UniTask.ToCoroutine(async () =>
+        {
+            Debug.Log("UIAutomation is installed correctly!");
+            await Wait(seconds: 1);
+        });
     }
 }
 ```
@@ -97,6 +108,15 @@ Solution: Install TextMeshPro:
 "com.unity.textmeshpro": "3.0.0"
 ```
 
+### Missing UniTask
+
+Error: `The type or namespace 'UniTask' could not be found`
+
+Solution: Install UniTask via git URL:
+```json
+"com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask"
+```
+
 ### Git Authentication
 
 If you get authentication errors, ensure you have:
@@ -107,5 +127,4 @@ If you get authentication errors, ensure you have:
 ## Next Steps
 
 - [[Creating Your First Test]]
-- [[Test Attributes]]
 - [[Search Queries]]
