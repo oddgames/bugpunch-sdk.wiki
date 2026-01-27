@@ -8,7 +8,7 @@ A UI automation testing framework for Unity projects.
 
 Add to your `Packages/manifest.json`:
 ```json
-"com.oddgames.uitest": "https://github.com/oddgames/ui-automation.git?path=package#v1.1.0"
+"au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.1.0"
 ```
 
 ### 2. Create a Test
