@@ -1,6 +1,6 @@
 # Test Actions
 
-Overview of all available test actions in UITest.
+Overview of all available test actions in UIAutomation.
 
 ## Action Categories
 
@@ -112,23 +112,30 @@ Overview of all available test actions in UITest.
 ## Basic Test Structure
 
 ```csharp
-[UITest(Feature = "Login")]
-public class LoginTest : UITestBehaviour
+using System.Threading.Tasks;
+using NUnit.Framework;
+using static ODDGames.UIAutomation.UIAutomation;
+
+[TestFixture]
+public class LoginTests
 {
-    protected override async UniTask Test()
+    [Test]
+    public async Task Login_WithValidCredentials_Succeeds()
     {
+        await EnsureSceneLoaded("LoginScene");
+
         // Navigate
-        await Click("Login");
+        await Click(Text("Login"));
 
         // Input
-        await TextInput(Search.ByAdjacent("Username:"), "testuser");
-        await TextInput(Search.ByAdjacent("Password:"), "password");
+        await TextInput(Adjacent("Username:"), "testuser");
+        await TextInput(Adjacent("Password:"), "password");
 
         // Submit
-        await Click("Submit");
+        await Click(Text("Submit"));
 
         // Verify
-        await Wait(Search.ByName("Dashboard"), seconds: 10);
+        await WaitFor(Name("Dashboard"), seconds: 10);
     }
 }
 ```
@@ -149,11 +156,11 @@ All actions are async and should be awaited:
 
 ```csharp
 // Correct
-await Click("Button");
-await TextInput(Search.ByName("Input"), "text");
+await Click(Name("Button"));
+await TextInput(Name("Input"), "text");
 
 // Wrong - don't forget await
-Click("Button");  // Fire and forget - may cause race conditions
+Click(Name("Button"));  // Fire and forget - may cause race conditions
 ```
 
 ## Error Handling
@@ -174,10 +181,10 @@ catch (TimeoutException ex)
 Use `required: false` for optional elements:
 
 ```csharp
-var element = await Find<Button>(Search.ByText("Optional"), required: false);
+var element = await Find<Button>(Text("Optional"), required: false);
 if (element != null)
 {
-    await Click("Optional");
+    await Click(Text("Optional"));
 }
 ```
 

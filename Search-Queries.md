@@ -4,11 +4,10 @@ The `Search` class provides a fluent API for finding UI elements in your scene. 
 
 ## Overview
 
-Inside `UITestBehaviour`, use protected helper methods directly:
+With `using static ODDGames.UIAutomation.UIAutomation;`, use helper methods directly:
 
 ```csharp
-// Helper methods available in UITestBehaviour
-await Click("Play");                             // String = Text search
+// Helper methods available via using static
 await Click(Text("Play Game"));                  // By visible text
 await Click(Name("PlayButton"));                 // By GameObject name
 await Click(Type<Button>());                     // By component type
@@ -16,7 +15,7 @@ await Click(Adjacent("Username:"));              // By adjacent label
 await Click(Name("btn_*").Type<Button>());       // Chained conditions
 ```
 
-From anywhere else, use `new Search()`:
+You can also use `new Search()` directly:
 
 ```csharp
 // Create Search instances manually
@@ -69,14 +68,14 @@ new Search().Text("*score*")        // "High score: 100", "Your score", etc.
 new Search().Path("*/Menu/*/Button")
 ```
 
-## Implicit String Conversion
+## Text Search Shortcut
 
-Strings are implicitly converted to Text search:
+`Text()` is the most common search method:
 
 ```csharp
-// These are equivalent:
-await Click("Play");
-await Click(new Search().Text("Play"));
+// Find by visible text
+await Click(Text("Play"));
+await Click(Text("Play Game"));
 ```
 
 ## Additional Search Methods
@@ -169,13 +168,13 @@ By default, searches only find active and enabled elements. Use chainable method
 
 ```csharp
 // Include inactive GameObjects
-await Find<Button>(Search.ByName("HiddenButton").IncludeInactive());
+await Find<Button>(Name("HiddenButton").IncludeInactive());
 
 // Include disabled (interactable=false) components
-await Find<Button>(Search.ByName("DisabledButton").IncludeDisabled());
+await Find<Button>(Name("DisabledButton").IncludeDisabled());
 
 // Include both
-await Find<Button>(Search.ByName("Button").IncludeInactive().IncludeDisabled());
+await Find<Button>(Name("Button").IncludeInactive().IncludeDisabled());
 ```
 
 See [[Availability Filtering]] for more details.

@@ -7,7 +7,7 @@ Install UIAutomation via Unity Package Manager using a git URL.
 - Unity 2022.3 or later
 - Input System Package (New Input System)
 - TextMeshPro
-- UniTask
+- Newtonsoft JSON
 
 ## Package Manager Installation
 
@@ -16,7 +16,7 @@ Install UIAutomation via Unity Package Manager using a git URL.
 3. Select **Add package from git URL...**
 4. Enter:
    ```
-   https://github.com/oddgames/ui-automation.git?path=package#v1.1.0
+   https://github.com/oddgames/ui-automation.git?path=package#v1.1.1
    ```
 5. Click **Add**
 
@@ -27,7 +27,7 @@ Add to your `Packages/manifest.json`:
 ```json
 {
   "dependencies": {
-    "au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.1.0"
+    "au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.1.1"
   }
 }
 ```
@@ -37,7 +37,7 @@ Add to your `Packages/manifest.json`:
 Pin to a specific version using git tags:
 
 ```
-https://github.com/oddgames/ui-automation.git?path=package#v1.1.0
+https://github.com/oddgames/ui-automation.git?path=package#v1.1.1
 ```
 
 Or use latest (not recommended for production):
@@ -66,24 +66,19 @@ After installation, verify:
 3. No compilation errors in the Console
 
 ```csharp
-using System.Collections;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.TestTools;
-using Cysharp.Threading.Tasks;
 using static ODDGames.UIAutomation.UIAutomation;
 
 [TestFixture]
 public class VerifyInstallTests
 {
-    [UnityTest]
-    public IEnumerator VerifyInstall()
+    [Test]
+    public async Task VerifyInstall()
     {
-        return UniTask.ToCoroutine(async () =>
-        {
-            Debug.Log("UIAutomation is installed correctly!");
-            await Wait(seconds: 1);
-        });
+        Debug.Log("UIAutomation is installed correctly!");
+        await Wait(seconds: 1);
     }
 }
 ```
@@ -106,15 +101,6 @@ Error: `The type or namespace 'TMPro' could not be found`
 Solution: Install TextMeshPro:
 ```json
 "com.unity.textmeshpro": "3.0.0"
-```
-
-### Missing UniTask
-
-Error: `The type or namespace 'UniTask' could not be found`
-
-Solution: Install UniTask via git URL:
-```json
-"com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask"
 ```
 
 ### Git Authentication

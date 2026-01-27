@@ -14,30 +14,25 @@ Add to your `Packages/manifest.json`:
 ### 2. Create a Test
 
 ```csharp
-using System.Collections;
+using System.Threading.Tasks;
 using NUnit.Framework;
-using UnityEngine.TestTools;
-using Cysharp.Threading.Tasks;
 using static ODDGames.UIAutomation.UIAutomation;
 
 [TestFixture]
 public class LoginTests
 {
-    [UnityTest]
-    public IEnumerator Login_WithValidCredentials_Succeeds()
+    [Test]
+    public async Task Login_WithValidCredentials_Succeeds()
     {
-        return UniTask.ToCoroutine(async () =>
-        {
-            await EnsureSceneLoaded("LoginScene");
+        await EnsureSceneLoaded("LoginScene");
 
-            // Fill form using adjacent labels
-            await TextInput(Adjacent("Username:"), "testuser");
-            await TextInput(Adjacent("Password:"), "password");
+        // Fill form using adjacent labels
+        await TextInput(Adjacent("Username:"), "testuser");
+        await TextInput(Adjacent("Password:"), "password");
 
-            // Submit and verify
-            await Click(Name("LoginButton"));
-            await WaitFor(Name("MainMenu"), seconds: 10);
-        });
+        // Submit and verify
+        await Click(Text("Login"));
+        await WaitFor(Name("MainMenu"), seconds: 10);
     }
 }
 ```
@@ -51,7 +46,7 @@ Open **Window > General > Test Runner** and run your PlayMode tests.
 - Unity 2022.3+
 - Input System Package (New Input System only)
 - TextMeshPro
-- UniTask
+- Newtonsoft JSON
 
 ## Documentation
 

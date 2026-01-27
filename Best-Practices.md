@@ -10,32 +10,32 @@ Text is user-visible and less likely to change arbitrarily:
 
 ```csharp
 // Good - uses visible text
-await Click("Settings");
-await Click("Save Changes");
+await Click(Text("Settings"));
+await Click(Text("Save Changes"));
 
 // Less robust - implementation detail
-await Click(Search.ByName("SettingsButton_v2"));
+await Click(Name("SettingsButton_v2"));
 ```
 
-### Use ByAdjacent for Forms
+### Use Adjacent for Forms
 
 Form fields are best found by their labels:
 
 ```csharp
 // Good - resilient to layout changes
-await TextInput(Search.ByAdjacent("Email:"), "test@example.com");
+await TextInput(Adjacent("Email:"), "test@example.com");
 
 // Fragile - depends on hierarchy
-await TextInput(Search.ByPath("Form/Row2/EmailInput"), "test@example.com");
+await TextInput(Path("Form/Row2/EmailInput"), "test@example.com");
 ```
 
-### Use ByName for Containers
+### Use Name for Containers
 
-Panels and containers should use ByName:
+Panels and containers should use Name:
 
 ```csharp
-await Wait(Search.ByName("SettingsPanel"));
-await Wait(Search.ByName("LoadingScreen"));
+await WaitFor(Name("SettingsPanel"));
+await WaitFor(Name("LoadingScreen"));
 ```
 
 ## Test Structure
@@ -46,20 +46,18 @@ Each test should verify one thing:
 
 ```csharp
 // Good - focused tests
-public class LoginWithValidCredentialsTest : UITestBehaviour { }
-public class LoginWithInvalidPasswordTest : UITestBehaviour { }
-public class LoginWithEmptyFieldsTest : UITestBehaviour { }
+[Test] public async Task Login_WithValidCredentials_ShowsMainMenu() { }
+[Test] public async Task Login_WithInvalidPassword_ShowsErrorMessage() { }
+[Test] public async Task Login_WithEmptyFields_ShowsValidationError() { }
 
 // Avoid - tests multiple scenarios
-public class LoginTest : UITestBehaviour
+[Test]
+public async Task LoginTest()
 {
-    protected override async UniTask Test()
-    {
-        // Tests valid login
-        // Then tests invalid login
-        // Then tests empty fields
-        // Hard to maintain, unclear what failed
-    }
+    // Tests valid login
+    // Then tests invalid login
+    // Then tests empty fields
+    // Hard to maintain, unclear what failed
 }
 ```
 
@@ -68,18 +66,20 @@ public class LoginTest : UITestBehaviour
 Structure tests clearly:
 
 ```csharp
-protected override async UniTask Test()
+[Test]
+public async Task UserCanLogin()
 {
     // Arrange - get to starting state
-    await Click("Login");
+    await EnsureSceneLoaded("LoginScene");
+    await Click(Text("Login"));
 
     // Act - perform the action being tested
-    await TextInput(Search.ByAdjacent("Username:"), "testuser");
-    await TextInput(Search.ByAdjacent("Password:"), "password");
-    await Click("Submit");
+    await TextInput(Adjacent("Username:"), "testuser");
+    await TextInput(Adjacent("Password:"), "password");
+    await Click(Text("Submit"));
 
     // Assert - verify the result
-    await Wait(Search.ByName("Dashboard"), seconds: 10);
+    await WaitFor(Name("Dashboard"), seconds: 10);
 }
 ```
 
@@ -91,13 +91,13 @@ Never assume UI is ready immediately:
 
 ```csharp
 // Good
-await Click("OpenDialog");
-await Wait(Search.ByName("Dialog"), seconds: 5);
-await Click("Confirm");
+await Click(Text("Open Dialog"));
+await WaitFor(Name("Dialog"), seconds: 5);
+await Click(Text("Confirm"));
 
 // Bad - race condition
-await Click("OpenDialog");
-await Click("Confirm");
+await Click(Text("Open Dialog"));
+await Click(Text("Confirm"));
 ```
 
 ### Use Appropriate Timeouts
@@ -106,28 +106,27 @@ Different operations need different timeouts:
 
 ```csharp
 // Fast UI transitions
-await Wait(Search.ByName("Menu"), seconds: 2);
+await WaitFor(Name("Menu"), seconds: 2);
 
 // Network operations
-await Wait(Search.ByName("DataLoaded"), seconds: 30);
+await WaitFor(Name("DataLoaded"), seconds: 30);
 
 // Scene loads
-await Wait(Search.ByName("GameplayUI"), seconds: 60);
+await WaitFor(Name("GameplayUI"), seconds: 60);
 ```
 
 ### Wait for Conditions, Not Time
 
 ```csharp
 // Good - waits for actual condition
-await Wait(
-    Search.ByText("Submit")
-        .With<Button>(b => b.interactable),
+await WaitFor(
+    Text("Submit").With<Button>(b => b.interactable),
     seconds: 10
 );
 
 // Bad - arbitrary fixed wait
 await Wait(seconds: 2);
-await Click("Submit");
+await Click(Text("Submit"));
 ```
 
 ## Maintainability
@@ -138,23 +137,21 @@ Tests should not depend on other tests:
 
 ```csharp
 // Good - each test sets up its own state
-public class ViewProfileTest : UITestBehaviour
+[Test]
+public async Task ViewProfile_ShowsUserInfo()
 {
-    protected override async UniTask Test()
-    {
-        await NavigateToProfile();  // Sets up state
-        await VerifyProfileDisplayed();
-    }
+    await EnsureSceneLoaded("MainScene");
+    await Login("testuser", "password");
+    await Click(Text("Profile"));
+    await WaitFor(Text("testuser"));
 }
 
 // Bad - depends on previous test
-public class EditProfileTest : UITestBehaviour
+[Test]
+public async Task EditProfile_UpdatesName()
 {
-    protected override async UniTask Test()
-    {
-        // Assumes ViewProfileTest ran first
-        await Click("Edit");
-    }
+    // Assumes ViewProfile test ran first and we're already on profile page
+    await Click(Text("Edit"));
 }
 ```
 
@@ -163,22 +160,31 @@ public class EditProfileTest : UITestBehaviour
 Create helper methods for repeated sequences:
 
 ```csharp
-public class BaseTest : UITestBehaviour
+[TestFixture]
+public class GameTests
 {
-    protected async UniTask Login(string user, string pass)
+    private async Task Login(string user, string pass)
     {
-        await Click("Login");
-        await TextInput(Search.ByAdjacent("Username:"), user);
-        await TextInput(Search.ByAdjacent("Password:"), pass);
-        await Click("Submit");
-        await Wait(Search.ByName("Dashboard"), seconds: 10);
+        await Click(Text("Login"));
+        await TextInput(Adjacent("Username:"), user);
+        await TextInput(Adjacent("Password:"), pass);
+        await Click(Text("Submit"));
+        await WaitFor(Name("Dashboard"), seconds: 10);
     }
 
-    protected async UniTask Logout()
+    private async Task Logout()
     {
-        await Click("Menu");
-        await Click("Logout");
-        await Wait(Search.ByName("LoginScreen"), seconds: 5);
+        await Click(Text("Menu"));
+        await Click(Text("Logout"));
+        await WaitFor(Name("LoginScreen"), seconds: 5);
+    }
+
+    [Test]
+    public async Task UserCanLoginAndLogout()
+    {
+        await EnsureSceneLoaded("MainScene");
+        await Login("testuser", "password");
+        await Logout();
     }
 }
 ```
@@ -187,11 +193,12 @@ public class BaseTest : UITestBehaviour
 
 ```csharp
 // Good - clear what's being tested
-[UITest(Story = "User can add item to cart from product page")]
-public class AddToCartFromProductPageTest : UITestBehaviour { }
+[Test]
+public async Task AddToCart_FromProductPage_IncreasesCartCount() { }
 
 // Bad - unclear
-public class CartTest1 : UITestBehaviour { }
+[Test]
+public async Task CartTest1() { }
 ```
 
 ## Performance
@@ -202,7 +209,7 @@ Use just enough wait time:
 
 ```csharp
 // Good - reasonable timeout with early exit
-await Wait(Search.ByName("Panel"), seconds: 5);
+await WaitFor(Name("Panel"), seconds: 5);
 
 // Wasteful - always waits full duration
 await Wait(seconds: 5);
@@ -219,13 +226,13 @@ When actions don't depend on each other, they can run concurrently in the UI but
 ```csharp
 // Handle optional tutorial popup
 var tutorial = await Find<Transform>(
-    Search.ByName("TutorialPopup"),
+    Name("TutorialPopup"),
     required: false,
-    timeout: 2
+    searchTime: 2
 );
 if (tutorial != null)
 {
-    await Click("CloseTutorial");
+    await Click(Text("Close"));
 }
 ```
 
