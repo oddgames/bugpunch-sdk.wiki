@@ -4,7 +4,7 @@ The `Search` class provides a fluent API for finding UI elements in your scene. 
 
 ## Overview
 
-With `using static ODDGames.UIAutomation.UIAutomation;`, use helper methods directly:
+With `using static ODDGames.UIAutomation.ActionExecutor;`, use helper methods directly:
 
 ```csharp
 // Helper methods available via using static

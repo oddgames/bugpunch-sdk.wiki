@@ -21,7 +21,9 @@ await Click(Near("Options", Direction.Below));
 ```csharp
 Search.Near(string textPattern, Direction? direction = null)
 
-// Or using the protected helper in UITestBehaviour:
+// Or using the static helper from ActionExecutor:
+using static ODDGames.UIAutomation.ActionExecutor;
+
 Near(string textPattern, Direction? direction = null)
 ```
 

@@ -7,11 +7,13 @@ Methods for controlling GameObjects during tests: disable/enable, freeze physics
 All manipulation methods are **async** and wait up to 10 seconds (configurable) for elements to appear, consistent with other action methods. They return **restoration tokens** that can restore the original state:
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 // Via Search (async - require await)
 await new Search().Name("Player").Freeze();
 await Search.Reflect("GameManager.Instance.player").NoClip();
 
-// Via UITestBehaviour helpers
+// Via static helpers
 await Freeze(Name("Player"));
 await NoClip(Static("GameManager.Instance.player"));
 ```
@@ -155,25 +157,33 @@ var state = await new Search().Name("Vehicle").Freeze();
 Debug.Log($"Froze {state.Count} rigidbodies");
 ```
 
-## UITestBehaviour Helpers
+## Static Helper Methods
 
-Static helper methods are available in `UITestBehaviour`:
+Static helper methods are available via `ActionExecutor`:
 
 ```csharp
-protected override async UniTask Test()
-{
-    // Helper methods (all async)
-    await Disable(Name("TutorialPanel"));
-    await Enable(Name("TutorialPanel"));
-    await Freeze(Name("AITruck"));
-    await Teleport(Name("Player"), new Vector3(100, 0, 50));
-    await NoClip(Name("Player"));
-    await Clip(Name("Player"));
+using NUnit.Framework;
+using static ODDGames.UIAutomation.ActionExecutor;
 
-    // They also return restoration tokens
-    using (await Freeze(Name("AITruck")))
+[TestFixture]
+public class GameObjectManipulationTests
+{
+    [Test]
+    public async Task TestGameObjectManipulation()
     {
-        // AI frozen
+        // Helper methods (all async)
+        await Disable(Name("TutorialPanel"));
+        await Enable(Name("TutorialPanel"));
+        await Freeze(Name("AITruck"));
+        await Teleport(Name("Player"), new Vector3(100, 0, 50));
+        await NoClip(Name("Player"));
+        await Clip(Name("Player"));
+
+        // They also return restoration tokens
+        using (await Freeze(Name("AITruck")))
+        {
+            // AI frozen
+        }
     }
 }
 ```
@@ -213,24 +223,29 @@ using (await NoClip(Name("Player")))
 
 ### Test Setup and Teardown
 
-Since methods are now async, use `OneTimeSetUp` with async support or capture state in tests:
+Use `[Test] public async Task` with try/finally for cleanup:
 
 ```csharp
-private Search.FreezeState _frozenAI;
+using NUnit.Framework;
+using static ODDGames.UIAutomation.ActionExecutor;
 
-[UnityTest]
-public IEnumerator MyTest() => UniTask.ToCoroutine(async () =>
+[TestFixture]
+public class AITests
 {
-    _frozenAI = await Freeze(Name("AIManager"));
-    try
+    [Test]
+    public async Task TestWithFrozenAI()
     {
-        // ... test code ...
+        var frozenAI = await Freeze(Name("AIManager"));
+        try
+        {
+            // ... test code ...
+        }
+        finally
+        {
+            frozenAI?.Restore();
+        }
     }
-    finally
-    {
-        _frozenAI?.Restore();
-    }
-});
+}
 ```
 
 ## Error Handling

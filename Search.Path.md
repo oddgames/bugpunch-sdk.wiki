@@ -9,7 +9,8 @@ Find GameObjects by their hierarchy path.
 ```csharp
 Search.Path(string path)
 
-// Or using the protected helper in UITestBehaviour:
+// Or using the static helper from ActionExecutor:
+using static ODDGames.UIAutomation.ActionExecutor;
 Path(string path)
 ```
 
@@ -118,11 +119,11 @@ await Click(Path("*/Buttons/*").InRegion(ScreenRegion.Center).First());
 ## Migration from v1.0.23
 
 ```csharp
-// Old API
-await Click(Search.ByPath("Canvas/MainMenu/PlayButton"));
+// Old API (deprecated)
+Search.ByPath("Canvas/MainMenu/PlayButton")
 
 // New API (v1.0.29+)
-await Click(Path("Canvas/MainMenu/PlayButton"));
+Path("Canvas/MainMenu/PlayButton")
 ```
 
 ## Related Pages

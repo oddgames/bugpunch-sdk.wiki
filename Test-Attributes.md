@@ -4,16 +4,21 @@ Metadata attributes for organizing and documenting tests.
 
 ## UITestAttribute
 
-The main attribute for marking test classes:
+Optional attribute for adding metadata to test classes:
 
 ```csharp
+using NUnit.Framework;
+using ODDGames.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
 [UITest(
     Feature = "Authentication",
     Story = "User can log in",
-    Scenario = "Valid credentials",
-    Severity = Severity.Critical
+    Scenario = 1,
+    Severity = TestSeverity.Critical
 )]
-public class LoginTest : UITestBehaviour { }
+public class LoginTest { }
 ```
 
 ## Properties
@@ -22,18 +27,22 @@ public class LoginTest : UITestBehaviour { }
 |----------|------|-------------|
 | `Feature` | string | High-level feature area (e.g., "Authentication", "Shopping Cart") |
 | `Story` | string | User story being tested (e.g., "User can log in") |
-| `Scenario` | string | Specific scenario (e.g., "Valid credentials", "Invalid password") |
-| `Severity` | Severity | Test importance level |
+| `Scenario` | int | Scenario number for organizing test variations |
+| `Severity` | TestSeverity | Test importance level |
 | `Tags` | string[] | Custom tags for filtering |
+| `Description` | string | Detailed description of what the test validates |
+| `Owner` | string | Person responsible for maintaining the test |
+| `TimeoutSeconds` | int | Maximum test duration (default: 180) |
+| `DataMode` | TestDataMode | How test data should be handled |
 
-## Severity Levels
+## TestSeverity Levels
 
 ```csharp
-public enum Severity
+public enum TestSeverity
 {
     Blocker,    // Critical functionality, blocks release
     Critical,   // Core feature, high priority
-    Major,      // Important functionality
+    Normal,     // Standard functionality (default)
     Minor,      // Nice-to-have
     Trivial     // Low priority
 }
@@ -42,13 +51,19 @@ public enum Severity
 ### Usage
 
 ```csharp
+using NUnit.Framework;
+using ODDGames.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
+
 // Critical login functionality
-[UITest(Feature = "Auth", Severity = Severity.Critical)]
-public class LoginTest : UITestBehaviour { }
+[TestFixture]
+[UITest(Feature = "Auth", Severity = TestSeverity.Critical)]
+public class LoginTest { }
 
 // Minor UI polish
-[UITest(Feature = "UI", Severity = Severity.Trivial)]
-public class TooltipTest : UITestBehaviour { }
+[TestFixture]
+[UITest(Feature = "UI", Severity = TestSeverity.Trivial)]
+public class TooltipTest { }
 ```
 
 ## Feature Organization
@@ -56,22 +71,31 @@ public class TooltipTest : UITestBehaviour { }
 Group tests by feature:
 
 ```csharp
+using NUnit.Framework;
+using ODDGames.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
+
 // Authentication tests
+[TestFixture]
 [UITest(Feature = "Authentication", Story = "Login")]
-public class LoginTest : UITestBehaviour { }
+public class LoginTest { }
 
+[TestFixture]
 [UITest(Feature = "Authentication", Story = "Logout")]
-public class LogoutTest : UITestBehaviour { }
+public class LogoutTest { }
 
+[TestFixture]
 [UITest(Feature = "Authentication", Story = "Password Reset")]
-public class PasswordResetTest : UITestBehaviour { }
+public class PasswordResetTest { }
 
 // Shopping tests
+[TestFixture]
 [UITest(Feature = "Shopping", Story = "Add to Cart")]
-public class AddToCartTest : UITestBehaviour { }
+public class AddToCartTest { }
 
+[TestFixture]
 [UITest(Feature = "Shopping", Story = "Checkout")]
-public class CheckoutTest : UITestBehaviour { }
+public class CheckoutTest { }
 ```
 
 ## Story and Scenario
@@ -79,26 +103,36 @@ public class CheckoutTest : UITestBehaviour { }
 Use Story for the user goal, Scenario for variations:
 
 ```csharp
-[UITest(
-    Feature = "Authentication",
-    Story = "User can log in",
-    Scenario = "Valid credentials"
-)]
-public class LoginValidTest : UITestBehaviour { }
+using NUnit.Framework;
+using ODDGames.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
 
+[TestFixture]
 [UITest(
     Feature = "Authentication",
     Story = "User can log in",
-    Scenario = "Invalid password shows error"
+    Scenario = 1,
+    Description = "Valid credentials"
 )]
-public class LoginInvalidPasswordTest : UITestBehaviour { }
+public class LoginValidTest { }
 
+[TestFixture]
 [UITest(
     Feature = "Authentication",
     Story = "User can log in",
-    Scenario = "Empty fields show validation"
+    Scenario = 2,
+    Description = "Invalid password shows error"
 )]
-public class LoginEmptyFieldsTest : UITestBehaviour { }
+public class LoginInvalidPasswordTest { }
+
+[TestFixture]
+[UITest(
+    Feature = "Authentication",
+    Story = "User can log in",
+    Scenario = 3,
+    Description = "Empty fields show validation"
+)]
+public class LoginEmptyFieldsTest { }
 ```
 
 ## Tags
@@ -106,17 +140,23 @@ public class LoginEmptyFieldsTest : UITestBehaviour { }
 Add custom tags for filtering:
 
 ```csharp
+using NUnit.Framework;
+using ODDGames.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
 [UITest(
     Feature = "Performance",
     Tags = new[] { "slow", "nightly" }
 )]
-public class LongRunningTest : UITestBehaviour { }
+public class LongRunningTest { }
 
+[TestFixture]
 [UITest(
     Feature = "Integration",
     Tags = new[] { "network", "requires-server" }
 )]
-public class NetworkTest : UITestBehaviour { }
+public class NetworkTest { }
 ```
 
 ## Reading Attributes at Runtime
@@ -124,9 +164,8 @@ public class NetworkTest : UITestBehaviour { }
 Access test metadata programmatically:
 
 ```csharp
-var testComponent = GetComponent<UITestBehaviour>();
-var attribute = testComponent.GetType()
-    .GetCustomAttribute<UITestAttribute>();
+var testType = typeof(LoginTest);
+var attribute = testType.GetCustomAttribute<UITestAttribute>();
 
 if (attribute != null)
 {
@@ -165,16 +204,16 @@ if (attribute != null)
 
 ```csharp
 // Blocker - app unusable without this
-[UITest(Severity = Severity.Blocker, Story = "App launches")]
+[UITest(Severity = TestSeverity.Blocker, Story = "App launches")]
 
 // Critical - core functionality
-[UITest(Severity = Severity.Critical, Story = "User can make purchase")]
+[UITest(Severity = TestSeverity.Critical, Story = "User can make purchase")]
 
-// Major - important but not blocking
-[UITest(Severity = Severity.Major, Story = "User can filter search results")]
+// Normal - standard functionality
+[UITest(Severity = TestSeverity.Normal, Story = "User can filter search results")]
 
 // Minor - polish
-[UITest(Severity = Severity.Minor, Story = "Animations play smoothly")]
+[UITest(Severity = TestSeverity.Minor, Story = "Animations play smoothly")]
 ```
 
 ## Related Pages

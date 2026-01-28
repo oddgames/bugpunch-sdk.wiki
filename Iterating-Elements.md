@@ -212,10 +212,13 @@ foreach (var item in items)
 ### Test All Menu Items
 
 ```csharp
-[UITest(Feature = "Navigation")]
-public class MenuNavigationTest : UITestBehaviour
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
+public class MenuNavigationTest
 {
-    protected override async UniTask Test()
+    [Test]
+    public async Task TestAllMenuItems()
     {
         var menuButtons = await FindAll<Button>(Name("Menu_*"));
 
@@ -223,7 +226,7 @@ public class MenuNavigationTest : UITestBehaviour
         {
             await Click(button);
             await Wait(0.5f);
-            await Click("Back");
+            await Click(Text("Back"));
         }
     }
 }
@@ -232,12 +235,15 @@ public class MenuNavigationTest : UITestBehaviour
 ### Verify All Items Loaded
 
 ```csharp
-[UITest(Feature = "Inventory")]
-public class InventoryTest : UITestBehaviour
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
+public class InventoryTest
 {
-    protected override async UniTask Test()
+    [Test]
+    public async Task VerifyAllItemsLoaded()
     {
-        await Click("OpenInventory");
+        await Click(Text("OpenInventory"));
         await WaitFor(Name("InventoryPanel"));
 
         var items = await FindAll<Button>(Name("InventorySlot_*"));
@@ -248,7 +254,7 @@ public class InventoryTest : UITestBehaviour
         {
             await Click(slot);
             await WaitFor(Name("ItemDetails"));
-            await Click("CloseDetails");
+            await Click(Text("CloseDetails"));
         }
     }
 }

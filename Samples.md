@@ -19,22 +19,25 @@ The package includes sample tests in `Samples/`:
 Demonstrates a full test flow through multiple panels:
 
 ```csharp
-[UITest(Feature = "Samples", Story = "Comprehensive demo")]
-public class ComprehensiveSampleTest : UITestBehaviour
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
+public class ComprehensiveSampleTest
 {
-    protected override async UniTask Test()
+    [Test]
+    public async Task ComprehensiveDemo()
     {
         // Navigate to Settings
         await Click("Settings");
-        await Wait(Search.ByName("SettingsPanel"));
+        await Wait(Name("SettingsPanel"));
         await Click("Back");
 
         // Navigate to Forms
         await Click("Forms");
-        await TextInput(Search.ByAdjacent("Username:"), "testuser");
-        await TextInput(Search.ByAdjacent("Email:"), "test@example.com");
+        await TextInput(Adjacent("Username:"), "testuser");
+        await TextInput(Adjacent("Email:"), "test@example.com");
         await Click("Submit");
-        await Wait(Search.ByName("SuccessMessage"));
+        await Wait(Name("SuccessMessage"));
         await Click("Back");
     }
 }
@@ -49,14 +52,14 @@ Demonstrates various search methods:
 await Click("Settings");
 
 // By name
-await Wait(Search.ByName("SettingsPanel"));
+await Wait(Name("SettingsPanel"));
 
 // By adjacent label
-await TextInput(Search.ByAdjacent("Username:"), "value");
+await TextInput(Adjacent("Username:"), "value");
 
 // By type with condition
 var slider = await Find<Slider>(
-    Search.ByType<Slider>()
+    Type<Slider>()
         .With<Slider>(s => s.value < 0.5f)
 );
 ```
@@ -76,7 +79,7 @@ var slider = await Find<Slider>(
 - Text input fields with labels
 - Dropdown selection
 - Submit button with success message
-- Tests form input and ByAdjacent
+- Tests form input and Adjacent
 
 ### Drag Panel
 - Draggable items
@@ -97,24 +100,27 @@ var slider = await Find<Slider>(
 ## Running Samples
 
 1. Generate the sample scene
-2. Attach a sample test to a GameObject
-3. Enter Play mode
+2. Create a test class in your PlayMode tests folder
+3. Run the test via Unity Test Runner
 4. Watch the test execute
 
-## Creating Your Own Samples
+## Creating Your Own Tests
 
 Use the samples as templates:
 
 ```csharp
-[UITest(Feature = "MyApp", Story = "My first test")]
-public class MyTest : UITestBehaviour
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
+public class MyTest
 {
-    protected override async UniTask Test()
+    [Test]
+    public async Task MyFirstTest()
     {
         // Copy and modify sample patterns
         await Click("MyButton");
-        await TextInput(Search.ByAdjacent("MyField:"), "value");
-        await Wait(Search.ByName("MyResult"));
+        await TextInput(Adjacent("MyField:"), "value");
+        await Wait(Name("MyResult"));
     }
 }
 ```

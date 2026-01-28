@@ -7,9 +7,11 @@ Find GameObjects by their component type.
 ## Syntax
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 Search.Type<T>() where T : Component
 
-// Or using the protected helper in UITestBehaviour:
+// Or using the static helper from ActionExecutor:
 Type<T>()
 
 // String-based type name matching:
@@ -120,11 +122,11 @@ Debug.Log($"Settings panel has {sliders.Count} sliders and {toggles.Count} toggl
 ## Migration from v1.0.23
 
 ```csharp
-// Old API
-await Click(Search.ByType<Button>());
+// Old API (deprecated)
+Search.ByType<Button>()
 
 // New API (v1.0.29+)
-await Click(Type<Button>());
+Type<Button>()
 ```
 
 ## Related Pages

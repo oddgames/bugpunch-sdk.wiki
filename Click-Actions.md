@@ -2,6 +2,24 @@
 
 Methods for clicking, holding, and interacting with UI elements.
 
+## Setup
+
+```csharp
+using NUnit.Framework;
+using System.Threading.Tasks;
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
+public class ClickTests
+{
+    [Test]
+    public async Task ClickExample()
+    {
+        await Click("Play");
+    }
+}
+```
+
 ## Click
 
 Single click on an element:
@@ -12,8 +30,8 @@ await Click("Play");
 await Click("Settings");
 
 // Click by search
-await Click(Search.ByName("SubmitButton"));
-await Click(Search.ByText("Continue"));
+await Click(Name("SubmitButton"));
+await Click(Text("Continue"));
 ```
 
 ### Click Overloads
@@ -55,7 +73,7 @@ Double-click an element:
 ```csharp
 // On element
 await DoubleClick("ListItem");
-await DoubleClick(Search.ByName("FileEntry"));
+await DoubleClick(Name("FileEntry"));
 
 // At screen center
 await DoubleClick();
@@ -73,7 +91,7 @@ Press and hold for a duration:
 await Hold("PowerButton", duration: 2f);
 
 // Hold with search
-await Hold(Search.ByName("ChargeButton"), duration: 1.5f);
+await Hold(Name("ChargeButton"), duration: 1.5f);
 ```
 
 ## ClickAny
@@ -88,7 +106,7 @@ await ClickAny("OK", "Confirm", "Accept");
 await ClickAny(new[] { "OK", "Cancel" }, throwIfMissing: true, seconds: 5);
 
 // Using Search
-await ClickAny(Search.ByText("*Continue*"), seconds: 10);
+await ClickAny(Text("*Continue*"), seconds: 10);
 ```
 
 ## ClickDropdown
@@ -103,7 +121,7 @@ await ClickDropdown("CategoryDropdown", 1);
 await ClickDropdown("CategoryDropdown", "Option 2");
 
 // With search
-await ClickDropdown(Search.ByName("LanguageDropdown"), "English");
+await ClickDropdown(Name("LanguageDropdown"), "English");
 ```
 
 This opens the dropdown, waits for the list to appear, then clicks the target option.
@@ -117,7 +135,7 @@ Click a slider at a specific position:
 await ClickSlider("VolumeSlider", 0.75f);
 
 // With search
-await ClickSlider(Search.ByName("BrightnessSlider"), 0.5f);
+await ClickSlider(Name("BrightnessSlider"), 0.5f);
 ```
 
 ## Click Indexed Elements
@@ -147,7 +165,7 @@ All click methods automatically wait for the element to be found. Customize the 
 
 ```csharp
 // Wait up to 10 seconds for element to appear
-await Click(Search.ByText("DynamicButton"), searchTime: 10);
+await Click(Text("DynamicButton"), searchTime: 10);
 ```
 
 ## Scroll
@@ -172,7 +190,7 @@ Check if element exists before clicking:
 
 ```csharp
 // Check if element exists (non-required find)
-var button = await Find<Button>(Search.ByText("Optional"), required: false);
+var button = await Find<Button>(Text("Optional"), required: false);
 if (button != null)
 {
     await Click("Optional");
@@ -196,7 +214,7 @@ await Click("Back");
 ```csharp
 await Click("Delete");
 // Wait for confirmation dialog
-await Wait(Search.ByName("ConfirmDialog"));
+await Wait(Name("ConfirmDialog"));
 await Click("Confirm");
 ```
 
@@ -204,7 +222,7 @@ await Click("Confirm");
 
 ```csharp
 await ClickDropdown("Country", "United States");
-await Click(Search.ByText("I agree to the terms"));  // Toggle
+await Click(Text("I agree to the terms"));  // Toggle
 await Click("Submit");
 ```
 

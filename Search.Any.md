@@ -5,9 +5,11 @@ Find elements by matching against name, text, sprite, or path simultaneously.
 ## Syntax
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 Search.Any(string pattern)
 
-// Or using the protected helper in UITestBehaviour:
+// Or using the static helper from ActionExecutor:
 Any(string pattern)
 ```
 

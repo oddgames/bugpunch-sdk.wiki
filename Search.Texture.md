@@ -7,7 +7,8 @@ Find elements by texture or sprite name across all visual components: UI Images,
 ```csharp
 Search.Texture(string pattern)
 
-// Or using the protected helper in UITestBehaviour:
+// Or using the static helper from ActionExecutor:
+using static ODDGames.UIAutomation.ActionExecutor;
 Texture(string pattern)
 ```
 

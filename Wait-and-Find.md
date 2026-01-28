@@ -2,19 +2,25 @@
 
 Methods for finding UI elements and waiting for conditions.
 
+## Setup
+
+```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+```
+
 ## Find
 
 Find a single element:
 
 ```csharp
 // Find required element (throws if not found)
-var button = await Find<Button>(Search.ByText("Submit"));
+var button = await Find<Button>(Text("Submit"));
 
 // Find optional element (returns null if not found)
-var optional = await Find<Button>(Search.ByText("Skip"), required: false);
+var optional = await Find<Button>(Text("Skip"), required: false);
 
 // Find with timeout
-var delayed = await Find<Transform>(Search.ByName("LazyPanel"), timeout: 10);
+var delayed = await Find<Transform>(Name("LazyPanel"), timeout: 10);
 ```
 
 ### Parameters
@@ -31,13 +37,13 @@ Find all matching elements:
 
 ```csharp
 // Get all buttons
-var buttons = await FindAll<Button>(Search.ByType<Button>());
+var buttons = await FindAll<Button>(Type<Button>());
 
 // Get all items with a pattern
-var items = await FindAll<Transform>(Search.ByName("Item_*"));
+var items = await FindAll<Transform>(Name("Item_*"));
 
 // Count matching elements
-var count = (await FindAll<Toggle>(Search.ByType<Toggle>())).Count;
+var count = (await FindAll<Toggle>(Type<Toggle>())).Count;
 ```
 
 ## Wait
@@ -46,10 +52,10 @@ Wait for an element to appear:
 
 ```csharp
 // Wait for element (default 10 seconds)
-await Wait(Search.ByName("LoadingComplete"));
+await Wait(Name("LoadingComplete"));
 
 // Wait with custom timeout
-await Wait(Search.ByText("Ready"), seconds: 30);
+await Wait(Text("Ready"), seconds: 30);
 
 // Wait for text
 await Wait("Success!");
@@ -106,7 +112,7 @@ Useful after triggering scene loads:
 ```csharp
 await Click("Start Game");
 await SceneChange(seconds: 30);
-await Wait(Search.ByName("GameplayUI"));
+await Wait(Name("GameplayUI"));
 ```
 
 ## WaitFramerate
@@ -125,7 +131,7 @@ Useful for performance testing:
 
 ```csharp
 // Ensure scene is loaded and running smoothly
-await Wait(Search.ByName("GameplayUI"));
+await Wait(Name("GameplayUI"));
 await WaitFramerate(30, sampleDuration: 2f, timeout: 60f);
 ```
 
@@ -144,14 +150,14 @@ await WaitFramerate(30, sampleDuration: 2f, timeout: 60f);
 ```csharp
 await Click("StartGame");
 await SceneChange(seconds: 30);
-await Wait(Search.ByName("GameplayUI"), seconds: 30);
+await Wait(Name("GameplayUI"), seconds: 30);
 ```
 
 ### Wait for Network Response
 
 ```csharp
 await Click("FetchData");
-await Wait(Search.ByName("DataLoaded"), seconds: 10);
+await Wait(Name("DataLoaded"), seconds: 10);
 // Or wait for loading indicator to disappear
 await WaitFor(() => !loadingSpinner.activeInHierarchy, seconds: 10);
 ```
@@ -168,7 +174,7 @@ await Click("MenuItem");
 
 ```csharp
 // Check if element exists without failing
-var popup = await Find<Transform>(Search.ByName("TutorialPopup"), required: false);
+var popup = await Find<Transform>(Name("TutorialPopup"), required: false);
 if (popup != null)
 {
     await Click("CloseTutorial");
@@ -179,11 +185,11 @@ if (popup != null)
 
 ```csharp
 // Fill form
-await TextInput(Search.ByAdjacent("Email:"), "test@example.com");
+await TextInput(Adjacent("Email:"), "test@example.com");
 
 // Wait for submit button to become interactable
 await Wait(
-    Search.ByText("Submit")
+    Text("Submit")
         .With<Button>(b => b.interactable),
     seconds: 5
 );
@@ -197,10 +203,10 @@ await Click("Submit");
 await Click("LoadItems");
 
 // Wait for at least one item to appear
-await Wait(Search.ByName("ListItem_*"), seconds: 10);
+await Wait(Name("ListItem_*"), seconds: 10);
 
 // Get all items
-var items = await FindAll<Transform>(Search.ByName("ListItem_*"));
+var items = await FindAll<Transform>(Name("ListItem_*"));
 ```
 
 ### Wait for Game State
@@ -223,7 +229,7 @@ When an element is not found within the timeout:
 ```csharp
 try
 {
-    await Find<Button>(Search.ByText("Missing"), timeout: 5);
+    await Find<Button>(Text("Missing"), timeout: 5);
 }
 catch (TimeoutException)
 {

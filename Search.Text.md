@@ -9,9 +9,11 @@ Find UI elements by their displayed text content.
 ## Syntax
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 Search.Text(string pattern)
 
-// Or using the protected helper in UITestBehaviour:
+// Or using the static helper from ActionExecutor:
 Text(string pattern)
 
 // Or implicit string conversion:
@@ -154,10 +156,10 @@ await Click(Text("Next").InRegion(ScreenRegion.BottomRight));
 
 ```csharp
 // Old API
-await Click(Search.ByText("Submit"));
+await Click(Text("Submit"));
 
 // New API (v1.0.29+)
-await Click(Text("Submit"));
+await Click("Submit");
 ```
 
 ### From v1.0.37 (behavior change)

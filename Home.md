@@ -16,7 +16,7 @@ Add to your `Packages/manifest.json`:
 ```csharp
 using System.Threading.Tasks;
 using NUnit.Framework;
-using static ODDGames.UIAutomation.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
 
 [TestFixture]
 public class LoginTests

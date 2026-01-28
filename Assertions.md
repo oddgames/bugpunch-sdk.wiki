@@ -2,6 +2,11 @@
 
 Use standard NUnit assertions with UITest's `Find`, `GetValue`, and `Search.Reflect()` to validate UI state and game values.
 
+All examples assume:
+```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+```
+
 ## UI Element Assertions
 
 Use `Find` with NUnit assertions to validate UI state:
@@ -142,10 +147,10 @@ Wait for an element to appear:
 
 ```csharp
 // Wait up to 10 seconds (default)
-await WaitFor(new Search().Name("LoadingComplete"));
+await WaitFor(Name("LoadingComplete"));
 
 // Custom timeout
-var found = await WaitFor(new Search().Name("GameReady"), timeout: 30f);
+var found = await WaitFor(Name("GameReady"), timeout: 30f);
 if (!found) Debug.Log("Timed out");
 ```
 
@@ -155,10 +160,10 @@ Wait for an element's text to match:
 
 ```csharp
 // Wait for specific text
-await WaitFor(new Search().Name("StatusLabel"), "Connected");
+await WaitFor(Name("StatusLabel"), "Connected");
 
 // With timeout
-await WaitFor(new Search().Name("ScoreLabel"), "Score: 100", timeout: 5f);
+await WaitFor(Name("ScoreLabel"), "Score: 100", timeout: 5f);
 ```
 
 ### WaitFor (Toggle State)
@@ -167,10 +172,10 @@ Wait for a toggle to reach a specific state:
 
 ```csharp
 // Wait for toggle to turn on
-await WaitFor(new Search().Name("ReadyToggle"), true);
+await WaitFor(Name("ReadyToggle"), true);
 
 // Wait for toggle to turn off
-await WaitFor(new Search().Name("LoadingToggle"), false, timeout: 30f);
+await WaitFor(Name("LoadingToggle"), false, timeout: 30f);
 ```
 
 ### WaitForNot (Element Gone)
@@ -179,10 +184,10 @@ Wait for an element to disappear:
 
 ```csharp
 // Wait for loading spinner to disappear
-await WaitForNot(new Search().Name("LoadingSpinner"));
+await WaitForNot(Name("LoadingSpinner"));
 
 // With timeout
-await WaitForNot(new Search().Name("TutorialPopup"), timeout: 5f);
+await WaitForNot(Name("TutorialPopup"), timeout: 5f);
 ```
 
 ### WaitFor (Static Path Truthy)
@@ -252,7 +257,7 @@ Assert.AreEqual("1", count);
 ### Wait Then Assert
 
 ```csharp
-await WaitFor(new Search().Name("LoadingComplete"));
+await WaitFor(Name("LoadingComplete"));
 var dashboard = await Find<Transform>(Name("Dashboard"), required: false);
 Assert.IsNotNull(dashboard, "Dashboard should be visible");
 var loginForm = await Find<Transform>(Name("LoginForm"), required: false);
@@ -275,7 +280,7 @@ var submitBtn = await Find<Button>(Name("SubmitButton"));
 Assert.IsTrue(submitBtn.interactable, "Submit should be enabled after valid email");
 
 await Click("SubmitButton");
-await WaitForNot(new Search().Name("SubmitButton"));
+await WaitForNot(Name("SubmitButton"));
 var success = await Find<TMP_Text>(Text("Success"), required: false);
 Assert.IsNotNull(success, "Success message should appear");
 ```

@@ -10,7 +10,7 @@ UIAutomation tests use Unity's standard NUnit test framework with async/await:
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
-using static ODDGames.UIAutomation.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
 
 [TestFixture]
 public class MyTests
@@ -27,7 +27,7 @@ public class MyTests
 
 ## Understanding `using static`
 
-The `using static ODDGames.UIAutomation.UIAutomation;` directive imports all static members directly into your test class. This means you can write:
+The `using static ODDGames.UIAutomation.ActionExecutor;` directive imports all static members directly into your test class. This means you can write:
 
 ```csharp
 // With 'using static' - clean and readable
@@ -40,9 +40,9 @@ Instead of:
 
 ```csharp
 // Without 'using static' - verbose
-await UIAutomation.Click(UIAutomation.Name("Button"));
-await UIAutomation.TextInput(UIAutomation.Adjacent("Username:"), "test");
-await UIAutomation.WaitFor(UIAutomation.Text("Welcome"), seconds: 5);
+await ActionExecutor.Click(ActionExecutor.Name("Button"));
+await ActionExecutor.TextInput(ActionExecutor.Adjacent("Username:"), "test");
+await ActionExecutor.WaitFor(ActionExecutor.Text("Welcome"), seconds: 5);
 ```
 
 The static import gives you direct access to:
@@ -61,7 +61,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using static ODDGames.UIAutomation.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
 
 [TestFixture]
 public class MyFirstTests

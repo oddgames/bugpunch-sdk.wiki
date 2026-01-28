@@ -19,9 +19,11 @@ await ClickDropdown(Adjacent("Category", Direction.Below), 2);
 ## Syntax
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 Search.Adjacent(string textPattern, Direction direction = Direction.Right)
 
-// Or using the protected helper in UITestBehaviour:
+// Or using the static helper from ActionExecutor:
 Adjacent(string textPattern, Direction direction = Direction.Right)
 ```
 

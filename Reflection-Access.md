@@ -574,10 +574,13 @@ Search.Reflect("Config.Instance")
 ### Game State Validation
 
 ```csharp
-[UITest]
-public class GameStateTest : UITestBehaviour
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
+public class GameStateTest
 {
-    protected override async UniTask Test()
+    [Test]
+    public async Task VerifyGameState()
     {
         // Start game
         await Click("StartGame");

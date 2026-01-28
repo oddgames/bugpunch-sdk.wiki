@@ -2,70 +2,16 @@
 
 Multi-touch gesture methods for pinch, rotate, and two-finger interactions.
 
-## Pinch
-
-Two-finger pinch gesture for zoom:
-
-```csharp
-// Pinch in (zoom out) - scale < 1
-await Pinch("ZoomableImage", 0.5f);
-
-// Pinch out (zoom in) - scale > 1
-await Pinch("MapView", 2.0f);
-
-// With custom finger distance (percentage of screen height)
-await Pinch("Photo", 1.5f, fingerDistance: 0.1f);
-```
-
-### Pinch Overloads
-
-```csharp
-// On specific element
-await Pinch(Search search, float scale, float duration = 1.0f, float fingerDistance = 0.05f);
-
-// At screen center
-await Pinch(float scale, float duration = 1.0f, float fingerDistance = 0.05f);
-
-// At specific screen position (percentages 0-1)
-await PinchAt(float xPercent, float yPercent, float scale, float duration = 1.0f, float fingerDistance = 0.05f);
-```
-
-## Rotate
-
-Two-finger rotation gesture:
-
-```csharp
-// Rotate 45 degrees clockwise
-await Rotate("RotatableObject", 45f);
-
-// Rotate counter-clockwise
-await Rotate("Dial", -90f);
-
-// With custom parameters
-await Rotate("Compass", 180f, fingerDistance: 0.1f, duration: 1f);
-```
-
-### Rotate Overloads
-
-```csharp
-// On specific element
-await Rotate(Search search, float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
-
-// At screen center
-await Rotate(float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
-
-// At specific screen position (percentages 0-1)
-await RotateAt(float xPercent, float yPercent, float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
-```
-
 ## Swipe
 
-Single-finger swipe gesture:
+Single-finger swipe gesture - the only gesture that supports targeting a specific element:
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 // Swipe on element
-await Swipe("Card", SwipeDirection.Left);
-await Swipe("Page", SwipeDirection.Up);
+await Swipe(Name("Card"), SwipeDirection.Left);
+await Swipe(Name("Page"), SwipeDirection.Up);
 
 // At screen center
 await Swipe(SwipeDirection.Right, distance: 0.3f);
@@ -77,26 +23,95 @@ await SwipeAt(0.5f, 0.5f, SwipeDirection.Down, distance: 0.2f);
 ### Swipe Overloads
 
 ```csharp
-// On specific element
+// On specific element (Search-based)
 await Swipe(Search search, SwipeDirection direction, float distance = 0.2f, float duration = 1.0f);
 
 // At screen center
 await Swipe(SwipeDirection direction, float distance = 0.2f, float duration = 1.0f);
 
-// At specific screen position
+// At specific screen position (percentages 0-1)
 await SwipeAt(float xPercent, float yPercent, SwipeDirection direction, float distance = 0.2f, float duration = 1.0f);
+```
+
+## Pinch
+
+Two-finger pinch gesture for zoom. Pinch gestures operate at screen positions (no element targeting):
+
+```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
+// Pinch in (zoom out) at screen center - scale < 1
+await Pinch(0.5f);
+
+// Pinch out (zoom in) at screen center - scale > 1
+await Pinch(2.0f);
+
+// Pinch at specific screen position
+await PinchAt(0.5f, 0.5f, 1.5f);
+```
+
+### Pinch Overloads
+
+```csharp
+// At screen center
+await Pinch(float scale, float duration = 1.0f);
+
+// At specific screen position (percentages 0-1)
+await PinchAt(float xPercent, float yPercent, float scale, float duration = 1.0f);
+
+// At specific pixel position
+await PinchAt(Vector2 position, float scale, float duration = 1.0f);
+
+// At specific pixel position with custom finger distance
+await PinchAt(Vector2 position, float scale, float duration, float fingerDistancePixels);
+```
+
+## Rotate
+
+Two-finger rotation gesture. Rotate gestures operate at screen positions (no element targeting):
+
+```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
+// Rotate 45 degrees clockwise at screen center
+await Rotate(45f);
+
+// Rotate counter-clockwise at screen center
+await Rotate(-90f);
+
+// Rotate at specific screen position
+await RotateAt(0.5f, 0.5f, 180f);
+
+// With custom parameters
+await RotateAt(0.5f, 0.5f, 90f, duration: 1f, fingerDistance: 0.1f);
+```
+
+### Rotate Overloads
+
+```csharp
+// At screen center
+await Rotate(float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
+
+// At specific screen position (percentages 0-1)
+await RotateAt(float xPercent, float yPercent, float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
+
+// At specific pixel position
+await RotateAt(Vector2 position, float degrees, float duration = 1.0f, float fingerDistance = 0.05f);
+
+// At specific pixel position with pixel-based radius
+await RotateAtPixels(Vector2 position, float degrees, float duration, float radiusPixels);
 ```
 
 ## TwoFingerSwipe
 
-Swipe with two fingers:
+Swipe with two fingers. Two-finger swipe gestures operate at screen positions (no element targeting):
 
 ```csharp
-// Two-finger swipe on element
-await TwoFingerSwipe("ScrollArea", SwipeDirection.Left);
+using static ODDGames.UIAutomation.ActionExecutor;
 
-// At screen center
+// Two-finger swipe at screen center
 await TwoFingerSwipe(SwipeDirection.Up);
+await TwoFingerSwipe(SwipeDirection.Left);
 
 // At specific position
 await TwoFingerSwipeAt(0.5f, 0.5f, SwipeDirection.Right);
@@ -105,21 +120,23 @@ await TwoFingerSwipeAt(0.5f, 0.5f, SwipeDirection.Right);
 ### TwoFingerSwipe Overloads
 
 ```csharp
-// On specific element
-await TwoFingerSwipe(Search search, SwipeDirection direction, float distance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
-
 // At screen center
-await TwoFingerSwipe(SwipeDirection direction, float distance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
+await TwoFingerSwipe(SwipeDirection direction, float normalizedDistance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
 
-// At specific screen position
-await TwoFingerSwipeAt(float xPercent, float yPercent, SwipeDirection direction, float distance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
+// At specific screen position (percentages 0-1)
+await TwoFingerSwipeAt(float xPercent, float yPercent, SwipeDirection direction, float normalizedDistance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
+
+// At specific pixel position
+await TwoFingerSwipeAt(Vector2 position, string direction, float normalizedDistance = 0.2f, float duration = 1.0f, float fingerSpacing = 0.03f);
 ```
 
 ## Position-Based Gestures (*At methods)
 
-For gestures at arbitrary screen positions without targeting an element:
+For gestures at arbitrary screen positions:
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 // Pinch at top-right quadrant
 await PinchAt(0.75f, 0.75f, 2.0f);
 
@@ -160,82 +177,98 @@ Position parameters use percentages (0-1):
 |-----------|------|-------------|
 | `degrees` | float | Rotation angle: positive = clockwise |
 
-## Works with UI and 3D Objects
-
-Gesture methods work with both UI elements and 3D objects:
-
-```csharp
-// UI element
-await Pinch("ZoomablePanel", 1.5f);
-
-// 3D object (uses Transform center)
-await Rotate("3DModel", 90f);
-await Pinch("ScalableObject", 2.0f);
-```
-
 ## Practical Examples
 
 ### Map/Photo Viewer
 
 ```csharp
-// Zoom in on a location
-await Pinch("Map", 2.0f);
+using static ODDGames.UIAutomation.ActionExecutor;
 
-// Pan around
-await Drag("Map", new Vector2(-100, -50));
+// Zoom in at center
+await Pinch(2.0f);
+
+// Pan around (Swipe supports element targeting)
+await Swipe(Name("Map"), SwipeDirection.Left, distance: 0.3f);
 
 // Zoom back out
-await Pinch("Map", 0.5f);
+await Pinch(0.5f);
 ```
 
 ### Image Editor
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 // Select an image
-await Click("Photo_1");
+await Click(Name("Photo_1"));
 
-// Rotate it
-await Rotate("SelectedPhoto", 90f);
+// Rotate at screen center
+await Rotate(90f);
 
-// Scale it up
-await Pinch("SelectedPhoto", 1.2f);
+// Scale up at screen center
+await Pinch(1.2f);
 ```
 
 ### 3D Object Manipulation
 
 ```csharp
-// Rotate 3D model to view different angles
-await Rotate("ProductModel", 45f);
+using static ODDGames.UIAutomation.ActionExecutor;
+
+// Rotate at center to view different angles
+await Rotate(45f);
 await Wait(0.5f);
-await Rotate("ProductModel", 45f);
+await Rotate(45f);
 
 // Scale up for detail
-await Pinch("ProductModel", 1.5f);
+await Pinch(1.5f);
 ```
 
 ### Two-Finger Navigation
 
 ```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+
 // Two-finger swipe to go back (iOS-style)
-await TwoFingerSwipe("MainView", SwipeDirection.Right);
+await TwoFingerSwipe(SwipeDirection.Right);
 ```
 
-### Gestures Without Target Element
+### Gestures at Specific Positions
 
 ```csharp
-// Full-screen pinch zoom (no specific element)
+using static ODDGames.UIAutomation.ActionExecutor;
+
+// Full-screen pinch zoom at center
 await PinchAt(0.5f, 0.5f, 2.0f);
 
 // Rotate at arbitrary position
 await RotateAt(0.5f, 0.5f, 45f);
 ```
 
+## Element Targeting vs Position-Based
+
+**Swipe** is the only gesture that supports targeting specific UI elements via Search:
+```csharp
+// Swipe supports element targeting
+await Swipe(Name("Card"), SwipeDirection.Left);
+await Swipe(Text("Dismiss"), SwipeDirection.Right);
+```
+
+**Pinch, Rotate, and TwoFingerSwipe** operate at screen positions only:
+```csharp
+// These use screen center or explicit positions
+await Pinch(2.0f);                           // Screen center
+await PinchAt(0.5f, 0.5f, 2.0f);             // Position-based
+await Rotate(45f);                            // Screen center
+await RotateAt(0.5f, 0.5f, 45f);             // Position-based
+await TwoFingerSwipe(SwipeDirection.Up);      // Screen center
+await TwoFingerSwipeAt(0.5f, 0.5f, SwipeDirection.Up);  // Position-based
+```
+
 ## Gesture Coordinates
 
-Gestures are performed at the center of the target element:
-- UI elements: Center of RectTransform bounds in screen space
-- 3D objects: World position projected to screen space
-- *At methods: Screen position from percentages
+- Swipe on elements: Center of RectTransform bounds in screen space
+- *At methods: Screen position from percentages (0-1)
+- Screen center methods: Center of the screen (Screen.width/2, Screen.height/2)
 
 ## Related Pages
 

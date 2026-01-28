@@ -146,7 +146,7 @@ var items = await FindAll<RectTransform>(Name("ListItem*").OrderByPosition());
 foreach (var item in items)
 {
     await Click(item);
-    await UniTask.Delay(500);
+    await Wait(0.5f);
 }
 
 // Click every other item
@@ -178,7 +178,7 @@ var widest = await Find<RectTransform>(
 for (int i = 0; i < 10; i++)
 {
     await Click(Type<Button>().Interactable().Randomize().First());
-    await UniTask.Delay(500);
+    await Wait(0.5f);
 }
 
 // Deterministic random for reproducible tests

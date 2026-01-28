@@ -40,6 +40,26 @@ await WaitFor(Name("LoadingScreen"));
 
 ## Test Structure
 
+### Required Imports
+
+All test files should include the static import for ActionExecutor:
+
+```csharp
+using NUnit.Framework;
+using System.Threading.Tasks;
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
+public class MyTests
+{
+    [Test]
+    public async Task MyTest()
+    {
+        await Click(Text("Button"));
+    }
+}
+```
+
 ### One Scenario Per Test
 
 Each test should verify one thing:

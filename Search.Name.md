@@ -9,7 +9,9 @@ Find GameObjects by their name in the hierarchy.
 ```csharp
 Search.Name(string pattern)
 
-// Or using the protected helper in UITestBehaviour:
+// Or using the static helper from ActionExecutor:
+using static ODDGames.UIAutomation.ActionExecutor;
+
 Name(string pattern)
 ```
 
@@ -118,8 +120,8 @@ await Click(Name("Button*").InRegion(ScreenRegion.TopRight));
 ## Migration from v1.0.23
 
 ```csharp
-// Old API
-await Click(Search.ByName("Button"));
+// Old API (deprecated)
+// Search.ByName("Button")
 
 // New API (v1.0.29+)
 await Click(Name("Button"));

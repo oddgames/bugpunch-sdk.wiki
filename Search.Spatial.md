@@ -285,10 +285,13 @@ Assert.IsTrue(background.IsBehind(foreground));
 #### Verify UI Layout
 
 ```csharp
-[UITest]
-public class LayoutTest : UITestBehaviour
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[TestFixture]
+public class LayoutTest
 {
-    protected override async UniTask Test()
+    [Test]
+    public async Task VerifyLayoutOrdering()
     {
         var header = new Search().Name("Header");
         var content = new Search().Name("Content");

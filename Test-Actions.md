@@ -37,6 +37,25 @@ Overview of all available test actions in UIAutomation.
 
 [[Drag Actions]] - Full documentation
 
+### ScrollTo Operations
+| Method | Description |
+|--------|-------------|
+| `ScrollTo(scrollView, target)` | Scroll to make target visible using drag input |
+| `ScrollToAndClick(scrollView, target)` | Scroll to target and click it |
+
+ScrollTo automatically:
+- Detects scroll direction from target position relative to viewport
+- Supports horizontal, vertical, and diagonal (2D) scrolling
+- Uses drag input injection (not direct manipulation)
+
+```csharp
+// Scroll to find and reveal hidden item
+await ScrollTo(Name("InventoryList"), Name("RareItem"));
+
+// Scroll to item and click it
+await ScrollToAndClick(Name("SettingsList"), Text("Advanced"));
+```
+
 ### Gesture Input
 | Method | Description |
 |--------|-------------|
@@ -114,7 +133,7 @@ Overview of all available test actions in UIAutomation.
 ```csharp
 using System.Threading.Tasks;
 using NUnit.Framework;
-using static ODDGames.UIAutomation.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
 
 [TestFixture]
 public class LoginTests

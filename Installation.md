@@ -62,14 +62,14 @@ If using both old and new:
 After installation, verify:
 
 1. The `ODDGames.UIAutomation` namespace is available
-2. You can use the static `UIAutomation` class
+2. You can use the static `ActionExecutor` class
 3. No compilation errors in the Console
 
 ```csharp
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
-using static ODDGames.UIAutomation.UIAutomation;
+using static ODDGames.UIAutomation.ActionExecutor;
 
 [TestFixture]
 public class VerifyInstallTests

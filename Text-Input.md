@@ -1,5 +1,9 @@
 # Text Input
 
+```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+```
+
 Enter text into input fields using realistic keyboard simulation.
 
 ## TextInput
@@ -8,14 +12,14 @@ Type text into an input field:
 
 ```csharp
 // Using adjacent label (recommended for forms)
-await TextInput(Search.ByAdjacent("Username:"), "testuser");
-await TextInput(Search.ByAdjacent("Password:"), "secret123");
+await TextInput(Adjacent("Username:"), "testuser");
+await TextInput(Adjacent("Password:"), "secret123");
 
 // Using element name
-await TextInput(Search.ByName("SearchField"), "search query");
+await TextInput(Name("SearchField"), "search query");
 
 // With submit (press Enter after typing)
-await TextInput(Search.ByAdjacent("Message:"), "Hello world", submit: true);
+await TextInput(Adjacent("Message:"), "Hello world", submit: true);
 ```
 
 ## How It Works
@@ -40,8 +44,8 @@ await TextInput(Search.ByAdjacent("Message:"), "Hello world", submit: true);
 Best for form fields with labels:
 
 ```csharp
-await TextInput(Search.ByAdjacent("Email:"), "user@example.com");
-await TextInput(Search.ByAdjacent("Phone*"), "555-1234");
+await TextInput(Adjacent("Email:"), "user@example.com");
+await TextInput(Adjacent("Phone*"), "555-1234");
 ```
 
 ### By Name
@@ -49,8 +53,8 @@ await TextInput(Search.ByAdjacent("Phone*"), "555-1234");
 When input field has a unique name:
 
 ```csharp
-await TextInput(Search.ByName("UsernameInput"), "player1");
-await TextInput(Search.ByName("ChatInput"), "Hello!");
+await TextInput(Name("UsernameInput"), "player1");
+await TextInput(Name("ChatInput"), "Hello!");
 ```
 
 ### By Type
@@ -58,7 +62,7 @@ await TextInput(Search.ByName("ChatInput"), "Hello!");
 Find the first available input:
 
 ```csharp
-await TextInput(Search.ByType<TMP_InputField>(), "test");
+await TextInput(Type<TMP_InputField>(), "test");
 ```
 
 ## Clearing Existing Text
@@ -67,19 +71,19 @@ The framework types into the field as-is. To clear first:
 
 ```csharp
 // Find the input and clear it
-var input = await Find<TMP_InputField>(Search.ByAdjacent("Name:"));
+var input = await Find<TMP_InputField>(Adjacent("Name:"));
 input.text = "";  // Clear directly
 
 // Then type new text
-await TextInput(Search.ByAdjacent("Name:"), "New Name");
+await TextInput(Adjacent("Name:"), "New Name");
 ```
 
 Or use the clear-and-type pattern:
 
 ```csharp
-await Click(Search.ByAdjacent("Name:"));  // Focus
+await Click(Adjacent("Name:"));  // Focus
 await PressKeys(KeyCode.LeftControl, KeyCode.A);  // Select all
-await TextInput(Search.ByAdjacent("Name:"), "New Name");  // Type (replaces selection)
+await TextInput(Adjacent("Name:"), "New Name");  // Type (replaces selection)
 ```
 
 ## Keyboard Input
@@ -109,8 +113,8 @@ Focus an element and press a key:
 
 ```csharp
 // Focus input field and press key
-await PressKey(KeyCode.Delete, Search.ByName("TextInput"));
-await PressKey(KeyCode.Tab, Search.ByAdjacent("Username:"));
+await PressKey(KeyCode.Delete, Name("TextInput"));
+await PressKey(KeyCode.Tab, Adjacent("Username:"));
 ```
 
 ### PressKeys (String)
@@ -129,19 +133,19 @@ This is lower-level than `TextInput` - it doesn't focus an input field first.
 ### Login Form
 
 ```csharp
-await TextInput(Search.ByAdjacent("Username:"), "testuser");
-await TextInput(Search.ByAdjacent("Password:"), "password123");
+await TextInput(Adjacent("Username:"), "testuser");
+await TextInput(Adjacent("Password:"), "password123");
 await Click("Login");
 ```
 
 ### Registration Form
 
 ```csharp
-await TextInput(Search.ByAdjacent("First Name:"), "John");
-await TextInput(Search.ByAdjacent("Last Name:"), "Doe");
-await TextInput(Search.ByAdjacent("Email:"), "john.doe@example.com");
-await TextInput(Search.ByAdjacent("Password:"), "SecurePass123!");
-await TextInput(Search.ByAdjacent("Confirm Password:"), "SecurePass123!");
+await TextInput(Adjacent("First Name:"), "John");
+await TextInput(Adjacent("Last Name:"), "Doe");
+await TextInput(Adjacent("Email:"), "john.doe@example.com");
+await TextInput(Adjacent("Password:"), "SecurePass123!");
+await TextInput(Adjacent("Confirm Password:"), "SecurePass123!");
 await Click("Register");
 ```
 
@@ -149,7 +153,7 @@ await Click("Register");
 
 ```csharp
 // Type and press Enter
-await TextInput(Search.ByName("SearchInput"), "search term", submit: true);
+await TextInput(Name("SearchInput"), "search term", submit: true);
 ```
 
 ### Keyboard Shortcuts
@@ -181,5 +185,5 @@ await PressKey(KeyCode.Escape);  // Pause menu
 ## Related Pages
 
 - [[Test Actions]]
-- [[Search.ByAdjacent]]
+- [[Search.Adjacent]]
 - [[Click Actions]]

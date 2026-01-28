@@ -2,6 +2,12 @@
 
 Methods for dragging elements, scrolling, and drag-and-drop operations.
 
+## Setup
+
+```csharp
+using static ODDGames.UIAutomation.ActionExecutor;
+```
+
 ## Hold Before Drag
 
 By default, drag operations hold at the start position for 0.5 seconds before moving. This simulates realistic drag behavior and works with UI elements that require a hold-to-initiate-drag. You can customize this with the `holdTime` parameter:
@@ -26,7 +32,7 @@ Drag an element by a vector offset:
 await Drag("DraggableItem", new Vector2(200, 0));
 
 // Drag element down
-await Drag(Search.ByName("ScrollContent"), new Vector2(0, -100));
+await Drag(Name("ScrollContent"), new Vector2(0, -100));
 
 // Custom duration and hold time
 await Drag("Slider", new Vector2(100, 0), duration: 1.0f, holdTime: 0.5f);
@@ -67,8 +73,8 @@ await DragTo("InventoryItem", "EquipmentSlot");
 
 // With search and custom timing
 await DragTo(
-    Search.ByName("DraggableCard"),
-    Search.ByName("DiscardPile"),
+    Name("DraggableCard"),
+    Name("DiscardPile"),
     duration: 1.0f,
     holdTime: 0.5f
 );
@@ -107,7 +113,7 @@ Drag a slider between positions:
 await DragSlider("VolumeSlider", 0.25f, 0.75f);
 
 // Drag from current position to max
-await DragSlider(Search.ByName("ProgressSlider"), 0f, 1f);
+await DragSlider(Name("ProgressSlider"), 0f, 1f);
 
 // With custom timing
 await DragSlider("Slider", 0f, 1f, duration: 1.0f, holdTime: 0f);

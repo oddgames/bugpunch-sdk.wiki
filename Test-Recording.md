@@ -40,13 +40,17 @@ UITest includes a recording system that captures your interactions and generates
 After recording, code is generated based on your interactions:
 
 ```csharp
-// Generated from recording
-protected override async UniTask Test()
+using NUnit.Framework;
+using System.Threading.Tasks;
+using static ODDGames.UIAutomation.ActionExecutor;
+
+[Test]
+public async Task RecordedTest()
 {
     await Click("PlayButton");
     await Wait(seconds: 0.5f);
     await Click("SettingsButton");
-    await TextInput(Search.ByName("PlayerNameInput"), "TestPlayer");
+    await TextInput(Name("PlayerNameInput"), "TestPlayer");
     await Click("SaveButton");
 }
 ```
@@ -73,7 +77,7 @@ Elements with good names produce better code:
 await Click("SettingsButton");
 
 // From poorly-named elements
-await Click(Search.ByPath("Canvas/Panel/Button (3)"));
+await Click(Path("Canvas/Panel/Button (3)"));
 ```
 
 ### 3. Review Generated Code
