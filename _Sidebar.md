@@ -58,6 +58,11 @@
 
 ---
 
+### AI Testing
+- [[AI Testing]]
+
+---
+
 ### Advanced
 - [[Auto Explorer]]
 - [[InputInjector]]

@@ -99,6 +99,9 @@ Open **Window > General > Test Runner** and run your PlayMode tests.
 - [[Assertions]] - NUnit assertions with Find and GetValue
 - [[GameObject Manipulation]] - Disable, Enable, Freeze, Teleport, NoClip, Clip
 
+### AI Testing
+- [[AI Testing]] - Create tests with natural language prompts (no code required)
+
 ### Advanced
 - [[Auto Explorer]] - Monkey testing and automated exploration
 - [[InputInjector]] - Low-level input injection API
