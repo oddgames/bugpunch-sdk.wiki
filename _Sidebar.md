@@ -5,6 +5,7 @@
 ### Getting Started
 - [[Installation]]
 - [[Creating Your First Test]]
+- [[UITestBase]]
 - [[Test Attributes]]
 
 ---

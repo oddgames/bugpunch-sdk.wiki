@@ -53,6 +53,7 @@ Open **Window > General > Test Runner** and run your PlayMode tests.
 ### Getting Started
 - [[Installation]]
 - [[Creating Your First Test]]
+- [[UITestBase]] - Optional base class with recovery, test data, and more
 
 ### Search API
 
