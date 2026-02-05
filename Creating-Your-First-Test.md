@@ -18,7 +18,7 @@ public class MyTests
     [Test]
     public async Task MyFirstTest()
     {
-        await EnsureSceneLoaded("MainMenuScene");
+        await LoadScene("MainMenuScene");
         await Click(Name("PlayButton"));
         await WaitFor(Name("GameScene"), seconds: 5);
     }
@@ -50,7 +50,7 @@ The static import gives you direct access to:
 - **Actions**: `Click()`, `DoubleClick()`, `Hold()`, `TextInput()`, `Drag()`, `DragTo()`, `Swipe()`, `Scroll()`
 - **Waits**: `Wait()`, `WaitFor()`, `WaitFramerate()`
 - **Finders**: `Find<T>()`, `FindAll<T>()`, `ScrollTo()`
-- **Scene**: `EnsureSceneLoaded()`
+- **Scene**: `LoadScene()`
 
 ## 1. Create the Test Script
 
@@ -103,7 +103,7 @@ public class NavigationTests
     [Test]
     public async Task UserCanAccessSettings()
     {
-        await EnsureSceneLoaded("MainMenuScene");
+        await LoadScene("MainMenuScene");
 
         // Click the Settings button
         await Click(Name("SettingsButton"));
@@ -131,7 +131,7 @@ public class FormTests
     [Test]
     public async Task UserCanSubmitContactForm()
     {
-        await EnsureSceneLoaded("ContactScene");
+        await LoadScene("ContactScene");
 
         // Navigate to form
         await Click(Name("ContactUsButton"));
@@ -217,7 +217,7 @@ public class GameplayTests
     [Test]
     public async Task SomeTest()
     {
-        await EnsureSceneLoaded("GameScene");
+        await LoadScene("GameScene");
         // Test code...
     }
 }

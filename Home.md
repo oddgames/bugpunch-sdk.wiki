@@ -24,7 +24,7 @@ public class LoginTests
     [Test]
     public async Task Login_WithValidCredentials_Succeeds()
     {
-        await EnsureSceneLoaded("LoginScene");
+        await LoadScene("LoginScene");
 
         // Fill form using adjacent labels
         await TextInput(Adjacent("Username:"), "testuser");

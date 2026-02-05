@@ -90,7 +90,7 @@ Structure tests clearly:
 public async Task UserCanLogin()
 {
     // Arrange - get to starting state
-    await EnsureSceneLoaded("LoginScene");
+    await LoadScene("LoginScene");
     await Click(Text("Login"));
 
     // Act - perform the action being tested
@@ -160,7 +160,7 @@ Tests should not depend on other tests:
 [Test]
 public async Task ViewProfile_ShowsUserInfo()
 {
-    await EnsureSceneLoaded("MainScene");
+    await LoadScene("MainScene");
     await Login("testuser", "password");
     await Click(Text("Profile"));
     await WaitFor(Text("testuser"));
@@ -202,7 +202,7 @@ public class GameTests
     [Test]
     public async Task UserCanLoginAndLogout()
     {
-        await EnsureSceneLoaded("MainScene");
+        await LoadScene("MainScene");
         await Login("testuser", "password");
         await Logout();
     }

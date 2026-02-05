@@ -43,7 +43,7 @@ Restore game state from a zip file in Resources. Useful for starting tests from 
 public async Task TestFromSaveGame()
 {
     // Load test data BEFORE loading the scene
-    await RestoreGameState("TestData/Level5Save");
+    await ActionExecutor.LoadTestData("TestData/Level5Save");
     await LoadScene("Game");
 
     // Test runs with Level 5 unlocked, specific inventory, etc.
@@ -122,7 +122,7 @@ Interval = 500; // 500ms delay between actions
 | Method | Description |
 |--------|-------------|
 | `LoadScene(string, float minFps = 20f)` | Load a scene and wait for stable frame rate before continuing |
-| `RestoreGameState(string, bool)` | Restore test data from a Resources zip |
+| `LoadTestData(string, bool)` | Load test data from a Resources zip (static on ActionExecutor) |
 | `ClearCapturedExceptions()` | Clear the captured exceptions list |
 | `LogPersistentDataState()` | Log contents of persistentDataPath (debugging) |
 

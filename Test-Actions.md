@@ -141,7 +141,7 @@ public class LoginTests
     [Test]
     public async Task Login_WithValidCredentials_Succeeds()
     {
-        await EnsureSceneLoaded("LoginScene");
+        await LoadScene("LoginScene");
 
         // Navigate
         await Click(Text("Login"));
