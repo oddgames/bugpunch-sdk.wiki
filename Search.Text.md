@@ -11,10 +11,10 @@ Find UI elements by their displayed text content.
 ```csharp
 using static ODDGames.UIAutomation.ActionExecutor;
 
-Search.Text(string pattern)
+Search.Text(string pattern, bool ignoreCase = true)
 
 // Or using the static helper from ActionExecutor:
-Text(string pattern)
+Text(string pattern, bool ignoreCase = true)
 
 // Or implicit string conversion:
 "pattern"
@@ -25,6 +25,7 @@ Text(string pattern)
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `pattern` | string | Text pattern to match (supports `*` wildcards and `|` OR) |
+| `ignoreCase` | bool | If `true` (default), matching is case-insensitive |
 
 ## Supported Text Components
 
@@ -126,10 +127,16 @@ await Click(HasChild(Text("Submit")).Type<Button>());
 
 ## Case Sensitivity
 
-Text matching is case-insensitive:
+By default, text matching is case-insensitive:
 
 ```csharp
 await Click("Submit");   // Matches "Submit", "SUBMIT", "submit"
+```
+
+To require exact case matching, pass `ignoreCase: false`:
+
+```csharp
+await Click(Text("Submit", ignoreCase: false));  // Only matches "Submit"
 ```
 
 ## Chaining

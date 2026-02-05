@@ -7,12 +7,12 @@ Find GameObjects by their name in the hierarchy.
 ## Syntax
 
 ```csharp
-Search.Name(string pattern)
+Search.Name(string pattern, bool ignoreCase = true)
 
 // Or using the static helper from ActionExecutor:
 using static ODDGames.UIAutomation.ActionExecutor;
 
-Name(string pattern)
+Name(string pattern, bool ignoreCase = true)
 ```
 
 ### Parameters
@@ -20,6 +20,7 @@ Name(string pattern)
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `pattern` | string | GameObject name pattern (supports `*` wildcards and `|` OR) |
+| `ignoreCase` | bool | If `true` (default), matching is case-insensitive |
 
 ## Examples
 
@@ -95,6 +96,25 @@ await Click(Text("Submit"));
 
 // To search by name, you must be explicit:
 await Click(Name("SubmitButton"));
+```
+
+## Case Sensitivity
+
+By default, `Name()` matching is case-insensitive:
+
+```csharp
+// Default: case-insensitive (all match "MainMenu", "mainmenu", "MAINMENU")
+await Click(Name("MainMenu"));
+```
+
+To require exact case matching, pass `ignoreCase: false`:
+
+```csharp
+// Case-sensitive: only matches "MainMenu" exactly
+await Click(Name("MainMenu", ignoreCase: false));
+
+// Case-sensitive with wildcards
+await Click(Name("Button*", ignoreCase: false));
 ```
 
 ## Chaining

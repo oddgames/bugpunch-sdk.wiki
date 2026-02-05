@@ -8,13 +8,13 @@ Static paths provide a way to access any static field, property, or nested membe
 
 ```csharp
 // Access static properties
-var health = Search.Reflect("Player.Instance.Health").FloatValue;
-var score = Search.Reflect("GameManager.Instance.Score").IntValue;
-var isReady = Search.Reflect("GameManager.Instance.IsReady").BoolValue;
+var health = Search.Reflect("Player.Instance.Health").GetValue<float>();
+var score = Search.Reflect("GameManager.Instance.Score").GetValue<int>();
+var isReady = Search.Reflect("GameManager.Instance.IsReady").GetValue<bool>();
 
 // Access Unity APIs
-var screenWidth = Search.Reflect("Screen.width").IntValue;
-var isPlaying = Search.Reflect("Application.isPlaying").BoolValue;
+var screenWidth = Search.Reflect("Screen.width").GetValue<int>();
+var isPlaying = Search.Reflect("Application.isPlaying").GetValue<bool>();
 ```
 
 ## Creating Static Paths
@@ -41,19 +41,19 @@ Chain `.Property()` to navigate deeper into objects. You can use either chained 
 ```csharp
 // Navigate to nested properties (chained)
 var damageController = Search.Reflect("Player.Instance").Property("DamageController");
-var maxHealth = damageController.Property("MaxHealth").FloatValue;
+var maxHealth = damageController.Property("MaxHealth").GetValue<float>();
 
 // Multiple levels of navigation (chained)
 var weaponDamage = Search.Reflect("Player.Instance")
     .Property("Inventory")
     .Property("EquippedWeapon")
     .Property("Damage")
-    .FloatValue;
+    .GetValue<float>();
 
 // Dot notation in Property() - equivalent to chained calls
 var weaponDamage2 = Search.Reflect("Player.Instance")
     .Property("Inventory.EquippedWeapon.Damage")
-    .FloatValue;
+    .GetValue<float>();
 
 // Useful when property path is dynamic or from configuration
 string propertyPath = "loadedLevel.player.racingLine";
@@ -66,52 +66,52 @@ var value = Search.Reflect("GameModeDrag.Instance").Property(propertyPath).Value
 
 ```csharp
 // Access properties on found UI elements (finds first match)
-var buttonText = new Search().Name("SubmitButton").Property("interactable").BoolValue;
-var sliderValue = new Search().Name("VolumeSlider").Property("value").FloatValue;
+var buttonText = new Search().Name("SubmitButton").Property("interactable").GetValue<bool>();
+var sliderValue = new Search().Name("VolumeSlider").Property("value").GetValue<float>();
 
 // Access nested component properties
 var tmpColor = new Search().Name("Title").Property("color").Value;
 
 // Access any property on any component
-var rectWidth = new Search().Name("Panel").Property("rect").Property("width").FloatValue;
+var rectWidth = new Search().Name("Panel").Property("rect").Property("width").GetValue<float>();
 
 // Combine with other search methods to narrow down which element
-var specificButton = new Search().Name("Submit*").Type<Button>().Property("interactable").BoolValue;
+var specificButton = new Search().Name("Submit*").Type<Button>().Property("interactable").GetValue<bool>();
 ```
 
 This is useful when you need to check a property that isn't exposed through `GetValue<T>`. Note that the search will grab the first matching entry, so use additional search criteria to ensure you get the right element.
 
-## Value Properties
+## Value Access
 
-Get typed values from static paths:
+Get typed values from static paths using `GetValue<T>()` or `.Value` for raw object access:
 
-| Property | Type | Description |
-|----------|------|-------------|
+| Method / Property | Return Type | Description |
+|-------------------|-------------|-------------|
 | `Value` | object | Raw object value |
-| `StringValue` | string | String value |
-| `BoolValue` | bool | Boolean value |
-| `IntValue` | int | Integer value |
-| `FloatValue` | float | Float value |
-| `Vector3Value` | Vector3 | Vector3 from static path or transform position |
-| `Vector2Value` | Vector2 | Vector2 from static path or RectTransform position |
-| `ColorValue` | Color | Color from static path or Image/Text color |
-| `QuaternionValue` | Quaternion | Quaternion from static path or transform rotation |
-| `ArrayValue` | object[] | Array as object[] |
+| `GetValue<string>()` | string | String value |
+| `GetValue<bool>()` | bool | Boolean value |
+| `GetValue<int>()` | int | Integer value |
+| `GetValue<float>()` | float | Float value |
+| `GetValue<Vector3>()` | Vector3 | Vector3 from static path or transform position |
+| `GetValue<Vector2>()` | Vector2 | Vector2 from static path or RectTransform position |
+| `GetValue<Color>()` | Color | Color from static path or Image/Text color |
+| `GetValue<Quaternion>()` | Quaternion | Quaternion from static path or transform rotation |
+| `GetValue<T[]>()` | T[] | Array of typed values |
 
 ```csharp
 var path = Search.Reflect("Player.Instance");
 
 // String
-string name = path.Property("Name").StringValue;
+string name = path.Property("Name").GetValue<string>();
 
 // Boolean
-bool isAlive = path.Property("IsAlive").BoolValue;
+bool isAlive = path.Property("IsAlive").GetValue<bool>();
 
 // Integer
-int score = path.Property("Score").IntValue;
+int score = path.Property("Score").GetValue<int>();
 
 // Float
-float health = path.Property("Health").FloatValue;
+float health = path.Property("Health").GetValue<float>();
 
 // Raw object
 object data = path.Property("CustomData").Value;
@@ -123,22 +123,22 @@ Access Unity types directly from static paths or UI elements:
 
 ```csharp
 // Vector3 from static path
-var position = Search.Reflect("Player.Instance.Transform.position").Vector3Value;
+var position = Search.Reflect("Player.Instance.Transform.position").GetValue<Vector3>();
 
 // Vector2 from UI element (gets RectTransform.anchoredPosition)
-var uiPos = new Search().Name("Button").Vector2Value;
+var uiPos = new Search().Name("Button").GetValue<Vector2>();
 
 // Color from static path
-var color = Search.Reflect("Theme.PrimaryColor").ColorValue;
+var color = Search.Reflect("Theme.PrimaryColor").GetValue<Color>();
 
 // Color from UI element (gets Image or Text color)
-var btnColor = new Search().Name("SubmitButton").ColorValue;
+var btnColor = new Search().Name("SubmitButton").GetValue<Color>();
 
 // Quaternion from static path
-var rotation = Search.Reflect("Player.Instance.Transform.rotation").QuaternionValue;
+var rotation = Search.Reflect("Player.Instance.Transform.rotation").GetValue<Quaternion>();
 
 // Quaternion from UI element (gets transform rotation)
-var uiRotation = new Search().Name("RotatedPanel").QuaternionValue;
+var uiRotation = new Search().Name("RotatedPanel").GetValue<Quaternion>();
 ```
 
 ## GetValue<T>
@@ -216,14 +216,14 @@ Use `.Index(int)` for arrays/lists or `.Index(string)` for dictionaries:
 ```csharp
 // Access array element
 var firstItem = Search.Reflect("Inventory.Items").Index(0);
-var itemName = firstItem.Property("Name").StringValue;
+var itemName = firstItem.Property("Name").GetValue<string>();
 
 // Access list element
 var secondPlayer = Search.Reflect("GameManager.Players").Index(1);
-var score = secondPlayer.Property("Score").IntValue;
+var score = secondPlayer.Property("Score").GetValue<int>();
 
 // Access dictionary by key
-var settings = Search.Reflect("Config.Settings").Index("volume").FloatValue;
+var settings = Search.Reflect("Config.Settings").Index("volume").GetValue<float>();
 var player = Search.Reflect("PlayerManager.PlayersByName").Index("Player1");
 ```
 
@@ -234,13 +234,13 @@ Use native C# indexer syntax for cleaner code:
 ```csharp
 // Array/list access with []
 var weapon = Search.Reflect("Player.Inventory").Property("Weapons")[0];
-var damage = weapon.Property("Damage").IntValue;
+var damage = weapon.Property("Damage").GetValue<int>();
 
 // Dictionary access with []
-var value = Search.Reflect("Config.Settings")["musicVolume"].FloatValue;
+var value = Search.Reflect("Config.Settings")["musicVolume"].GetValue<float>();
 
 // Chain multiple indexers
-var cell = Search.Reflect("Grid.Cells")[2][3].Property("Value").IntValue;
+var cell = Search.Reflect("Grid.Cells")[2][3].Property("Value").GetValue<int>();
 ```
 
 ### Inline Indexer Syntax
@@ -249,19 +249,19 @@ Include indexers directly in the path string:
 
 ```csharp
 // Array index in path
-var name = Search.Reflect("Game.Players[0].Name").StringValue;
+var name = Search.Reflect("Game.Players[0].Name").GetValue<string>();
 
 // Dictionary key in path (use quotes)
-var setting = Search.Reflect("Config.Settings[\"volume\"]").FloatValue;
+var setting = Search.Reflect("Config.Settings[\"volume\"]").GetValue<float>();
 
 // Single quotes also work
-var value = Search.Reflect("Config.Settings['music']").FloatValue;
+var value = Search.Reflect("Config.Settings['music']").GetValue<float>();
 
 // Chained indexers
-var cell = Search.Reflect("Grid.Data[1][2]").IntValue;
+var cell = Search.Reflect("Grid.Data[1][2]").GetValue<int>();
 
 // Combined with property navigation
-var score = Search.Reflect("Game.Teams[0].Players[2].Score").IntValue;
+var score = Search.Reflect("Game.Teams[0].Players[2].Score").GetValue<int>();
 ```
 
 ### Property() with Indexers
@@ -286,7 +286,7 @@ Search.Reflect("GameConfig.Settings.MaxPlayers")     // Dot syntax (cleaner)
 Search.Reflect("GameConfig+Settings.MaxPlayers")    // CLR nested type syntax
 
 // Access static fields on nested types
-var defaultHealth = Search.Reflect("PlayerStats.Defaults.Health").FloatValue;
+var defaultHealth = Search.Reflect("PlayerStats.Defaults.Health").GetValue<float>();
 ```
 
 ## Array Iteration
@@ -297,15 +297,15 @@ Static paths that resolve to arrays can be iterated:
 // Iterate over array items
 foreach (var truck in Search.Reflect("TruckManager.AllTrucks"))
 {
-    var name = truck.Property("Name").StringValue;
-    var health = truck.Property("Health").FloatValue;
+    var name = truck.Property("Name").GetValue<string>();
+    var health = truck.Property("Health").GetValue<float>();
     Debug.Log($"{name}: {health} HP");
 }
 
 // Access nested properties during iteration
 foreach (var player in Search.Reflect("GameManager.Players"))
 {
-    var weaponDamage = player.Property("Weapon").Property("Damage").FloatValue;
+    var weaponDamage = player.Property("Weapon").Property("Damage").GetValue<float>();
 }
 ```
 
@@ -349,15 +349,15 @@ Combine static paths with NUnit for game state validation:
 Assert.IsNotNull(Search.Reflect("GameManager.Instance").Value);
 
 // Verify boolean state
-Assert.IsTrue(Search.Reflect("GameManager.Instance.IsPlaying").BoolValue);
+Assert.IsTrue(Search.Reflect("GameManager.Instance.IsPlaying").GetValue<bool>());
 
 // Verify numeric values
-Assert.AreEqual(100, Search.Reflect("Player.Health").IntValue);
-Assert.Greater(Search.Reflect("Player.Score").IntValue, 0);
-Assert.Less(Search.Reflect("Game.TimeRemaining").FloatValue, 60f);
+Assert.AreEqual(100, Search.Reflect("Player.Health").GetValue<int>());
+Assert.Greater(Search.Reflect("Player.Score").GetValue<int>(), 0);
+Assert.Less(Search.Reflect("Game.TimeRemaining").GetValue<float>(), 60f);
 
 // Verify string values
-Assert.AreEqual("MainLevel", Search.Reflect("LevelManager.CurrentLevel.Name").StringValue);
+Assert.AreEqual("MainLevel", Search.Reflect("LevelManager.CurrentLevel.Name").GetValue<string>());
 ```
 
 ## WaitFor with Static Paths
@@ -589,14 +589,14 @@ public class GameStateTest
         await WaitFor(Search.Reflect("GameManager.Instance.IsPlaying"));
 
         // Verify initial state
-        Assert.Greater(Search.Reflect("Player.Health").FloatValue, 0);
-        Assert.AreEqual(0, Search.Reflect("Player.Score").IntValue);
+        Assert.Greater(Search.Reflect("Player.Health").GetValue<float>(), 0);
+        Assert.AreEqual(0, Search.Reflect("Player.Score").GetValue<int>());
 
         // Perform game actions
         await Click("CollectCoin");
 
         // Verify score increased
-        Assert.Greater(Search.Reflect("Player.Score").IntValue, 0);
+        Assert.Greater(Search.Reflect("Player.Score").GetValue<int>(), 0);
     }
 }
 ```
@@ -607,16 +607,16 @@ public class GameStateTest
 // Check inventory contents
 foreach (var item in Search.Reflect("Inventory.Items"))
 {
-    var itemName = item.Property("Name").StringValue;
-    var quantity = item.Property("Quantity").IntValue;
+    var itemName = item.Property("Name").GetValue<string>();
+    var quantity = item.Property("Quantity").GetValue<int>();
     Assert.Greater(quantity, 0, $"{itemName} should have positive quantity");
 }
 
 // Check specific item
 var sword = Search.Reflect("Inventory.Instance")
     .Property("EquippedWeapon");
-Assert.AreEqual("IronSword", sword.Property("Name").StringValue);
-Assert.AreEqual(50, sword.Property("Damage").IntValue);
+Assert.AreEqual("IronSword", sword.Property("Name").GetValue<string>());
+Assert.AreEqual(50, sword.Property("Damage").GetValue<int>());
 ```
 
 ### Settings Validation
@@ -627,11 +627,11 @@ await Click("Settings");
 await Click(Name("SoundToggle")); // Toggle sound off
 
 // Check game state updated
-Assert.IsFalse(Search.Reflect("Settings.Instance.SoundEnabled").BoolValue);
+Assert.IsFalse(Search.Reflect("Settings.Instance.SoundEnabled").GetValue<bool>());
 
 // Verify slider value
 await DragSlider(Name("VolumeSlider"), 0f, 0.75f);
-Assert.AreEqual(0.75f, Search.Reflect("Settings.Instance.Volume").FloatValue, 0.01f);
+Assert.AreEqual(0.75f, Search.Reflect("Settings.Instance.Volume").GetValue<float>(), 0.01f);
 ```
 
 ## Related Pages

@@ -117,6 +117,45 @@ var items = await FindAll<RectTransform>(
 );
 ```
 
+### OrderByName
+
+Sort elements alphabetically by their GameObject name (ascending).
+
+```csharp
+// Get buttons sorted alphabetically by name
+var buttons = await FindAll<Button>(Type<Button>().OrderByName());
+
+// Combined with First to get the alphabetically-first button
+var first = await Find<Button>(Type<Button>().OrderByName().First());
+```
+
+### OrderByNameDescending
+
+Sort elements alphabetically by their GameObject name (descending).
+
+```csharp
+// Get buttons sorted reverse-alphabetically by name
+var buttons = await FindAll<Button>(Type<Button>().OrderByNameDescending());
+```
+
+### OrderByInstanceId
+
+Sort elements by their Unity instance ID (ascending). Useful for deterministic ordering.
+
+```csharp
+// Get items in deterministic instance ID order
+var items = await FindAll<Transform>(Name("Item*").OrderByInstanceId());
+```
+
+### OrderByInstanceIdDescending
+
+Sort elements by their Unity instance ID (descending).
+
+```csharp
+// Get items in reverse instance ID order
+var items = await FindAll<Transform>(Name("Item*").OrderByInstanceIdDescending());
+```
+
 ### Randomize
 
 Randomize the order of matching elements.

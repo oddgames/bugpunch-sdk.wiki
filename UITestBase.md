@@ -27,8 +27,11 @@ public class MyTests : UITestBase
 ### Scene Loading
 
 ```csharp
-// Load a scene and wait for initialization
+// Load a scene and wait for initialization (waits for stable frame rate)
 await LoadScene("MainMenu");
+
+// Specify a minimum FPS threshold (default is 20 FPS)
+await LoadScene("MainMenu", minFps: 30f);
 ```
 
 ### Test Data Restoration
@@ -112,12 +115,13 @@ Interval = 500; // 500ms delay between actions
 | `RecoveryHandler` | `Func<Task<bool>>` | Called when actions fail to find elements |
 | `CaptureUnobservedExceptions` | `bool` | Whether to capture Task exceptions |
 | `CapturedExceptions` | `IReadOnlyList<Exception>` | List of captured exceptions |
+| `IgnoreErrorLogs` | `bool` | If `true` (default), error logs do not fail tests via `LogAssert` |
 
 ## Methods
 
 | Method | Description |
 |--------|-------------|
-| `LoadScene(string)` | Load a scene and wait for initialization |
+| `LoadScene(string, float minFps = 20f)` | Load a scene and wait for stable frame rate before continuing |
 | `RestoreGameState(string, bool)` | Restore test data from a Resources zip |
 | `ClearCapturedExceptions()` | Clear the captured exceptions list |
 | `LogPersistentDataState()` | Log contents of persistentDataPath (debugging) |

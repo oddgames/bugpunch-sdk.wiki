@@ -242,9 +242,31 @@ catch (TimeoutException)
 Find/Wait methods poll repeatedly until the element is found or timeout:
 
 1. Execute search
-2. If found, return element
-3. If not found, wait briefly (yield)
-4. Repeat until timeout
+2. If found, verify stability (results must be consistent for 3 consecutive frames)
+3. If stable, return element
+4. If not found or not yet stable, wait briefly (yield)
+5. Repeat until timeout
+
+The stability check ensures that transient or still-initializing elements are not returned prematurely. Results must match for 3 consecutive frames before they are considered stable.
+
+## Exists
+
+Check whether an element exists without throwing on timeout:
+
+```csharp
+// Quick existence check (returns true/false)
+bool found = await Exists(Name("TutorialPopup"), timeout: 1f);
+
+if (found)
+{
+    await Click("CloseTutorial");
+}
+
+// Default timeout
+bool hasButton = await Exists(Text("Submit"));
+```
+
+`Exists()` is a lightweight alternative to `Find(..., required: false)` when you only need a boolean answer rather than a reference to the element.
 
 ## Related Pages
 
