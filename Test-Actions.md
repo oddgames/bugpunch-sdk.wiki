@@ -169,6 +169,22 @@ All actions use Unity Input System injection for realistic interaction:
 
 This ensures tests exercise the same code paths as real user interaction.
 
+## Input Visualization
+
+Enable visual feedback to see where clicks, drags, and touches occur:
+
+```csharp
+InputVisualizer.Enabled = true;  // Enable globally
+```
+
+The visualizer shows:
+- **Cursor icons** - Mouse cursor or finger icon at pointer position
+- **Click ripples** - Expanding circles on click/tap
+- **Trails** - Fading path showing pointer movement during drags
+- **Scroll indicators** - Up/down arrows during scroll
+
+The visualizer uses OnGUI rendering, so it works regardless of camera setup or render pipeline (Built-in, URP, HDRP).
+
 ## Receiver Logging
 
 Actions that use Search (Click, DoubleClick, TripleClick, Hold, Drag, DragTo, Scroll, Type) automatically log which GameObjects at the target position have event handler interfaces. This helps debug why clicks might not work as expected.
