@@ -171,10 +171,10 @@ This ensures tests exercise the same code paths as real user interaction.
 
 ## Input Visualization
 
-Enable visual feedback to see where clicks, drags, and touches occur:
+Visual feedback is **enabled by default** to show where clicks, drags, and touches occur. Disable if needed:
 
 ```csharp
-InputVisualizer.Enabled = true;  // Enable globally
+InputVisualizer.Enabled = false;  // Disable visualization
 ```
 
 The visualizer shows:
