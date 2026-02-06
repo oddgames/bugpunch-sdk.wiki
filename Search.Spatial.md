@@ -66,6 +66,41 @@ Parameters: `InRegion(xMin, yMin, xMax, yMax)` where:
 - `xMin`, `xMax`: Horizontal bounds (0 = left, 1 = right)
 - `yMin`, `yMax`: Vertical bounds (0 = bottom, 1 = top)
 
+### RequiresReceiver
+
+Filter to elements where EventSystem raycasts find receivers with specified handler interfaces at the element's screen position. Useful for ensuring clickable/draggable elements are actually reachable.
+
+```csharp
+using UnityEngine.EventSystems;
+
+// Find only buttons that have a click handler at their position
+await Click(Type<Button>().RequiresReceiver(typeof(IPointerClickHandler)));
+
+// Find draggable elements
+var draggables = await FindAll(
+    Name("Item*").RequiresReceiver(typeof(IDragHandler), typeof(IBeginDragHandler))
+);
+
+// Access found receivers after search
+var search = new Search().Name("MyButton").RequiresReceiver(typeof(IPointerClickHandler));
+var element = await search.Find();
+foreach (var receiver in search.Receivers)
+{
+    Debug.Log($"Found receiver: {receiver.name}");
+}
+```
+
+Handler interfaces to check:
+| Interface | Use Case |
+|-----------|----------|
+| `IPointerClickHandler` | Click targets |
+| `IPointerUpHandler` | Click/tap release |
+| `IPointerDownHandler` | Press/hold |
+| `IDragHandler` | Drag operations |
+| `IBeginDragHandler` | Drag start |
+| `IScrollHandler` | Scroll targets |
+| `ISelectHandler` | Selection/focus |
+
 ### Visible
 
 Filter to elements that are currently visible in the viewport.

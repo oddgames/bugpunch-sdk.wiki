@@ -9,8 +9,8 @@ Overview of all available test actions in UIAutomation.
 |--------|-------------|
 | `Click(search)` | Single click on element |
 | `DoubleClick(search)` | Double-click on element |
+| `TripleClick(search)` | Triple-click on element |
 | `Hold(search, duration)` | Press and hold |
-| `ClickAny(searches...)` | Click first match from multiple searches |
 | `ClickDropdown(search, index/label)` | Select dropdown option |
 | `ClickSlider(search, percent)` | Click slider at position |
 
@@ -168,6 +168,20 @@ All actions use Unity Input System injection for realistic interaction:
 - Touch gestures simulate real touch input
 
 This ensures tests exercise the same code paths as real user interaction.
+
+## Receiver Logging
+
+Actions that use Search (Click, DoubleClick, TripleClick, Hold, Drag, DragTo, Scroll, Type) automatically log which GameObjects at the target position have event handler interfaces. This helps debug why clicks might not work as expected.
+
+Example log output:
+```
+Click(Name("MyButton")) completed: 'MyButton' at (500,300) - receivers: Canvas/Panel/MyButton
+```
+
+For position-based "At" methods (ClickAt, DragFromTo, etc.), use the optional `requireReceivers` parameter:
+```csharp
+await ClickAt(new Vector2(0.5f, 0.5f), requireReceivers: true);
+```
 
 ## Async/Await Pattern
 
