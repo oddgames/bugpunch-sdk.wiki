@@ -8,7 +8,7 @@ A UI automation testing framework for Unity projects.
 
 Add to your `Packages/manifest.json`:
 ```json
-"au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.1.0"
+"au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.2.0"
 ```
 
 ### 2. Create a Test
@@ -16,10 +16,11 @@ Add to your `Packages/manifest.json`:
 ```csharp
 using System.Threading.Tasks;
 using NUnit.Framework;
+using ODDGames.UIAutomation;
 using static ODDGames.UIAutomation.ActionExecutor;
 
 [TestFixture]
-public class LoginTests
+public class LoginTests : UIAutomationTestFixture
 {
     [Test]
     public async Task Login_WithValidCredentials_Succeeds()
@@ -46,14 +47,13 @@ Open **Window > General > Test Runner** and run your PlayMode tests.
 - Unity 2022.3+
 - Input System Package (New Input System only)
 - TextMeshPro
-- Newtonsoft JSON
 
 ## Documentation
 
 ### Getting Started
 - [[Installation]]
 - [[Creating Your First Test]]
-- [[UITestBase]] - Optional base class with recovery, test data, and more
+- [[UIAutomationTestFixture]] - Base class with input isolation, scene loading, and more
 
 ### Search API
 
@@ -100,14 +100,7 @@ Open **Window > General > Test Runner** and run your PlayMode tests.
 - [[Assertions]] - NUnit assertions with Find and GetValue
 - [[GameObject Manipulation]] - Disable, Enable, Freeze, Teleport, NoClip, Clip
 
-### AI Testing
-- [[AI Testing]] - Create tests with natural language prompts (no code required)
-
 ### Advanced
-- [[Auto Explorer]] - Monkey testing and automated exploration
-- [[InputInjector]] - Low-level input injection API
-- [[Visual Test Builder]] - Drag-and-drop test creation
-- [[Test Recording]] - Record interactions to generate tests
 - [[Best Practices]] - Writing maintainable tests
 - [[Samples]] - Example tests and scenes
 

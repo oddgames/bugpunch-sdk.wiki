@@ -5,7 +5,7 @@
 ### Getting Started
 - [[Installation]]
 - [[Creating Your First Test]]
-- [[UITestBase]]
+- [[UIAutomationTestFixture]]
 - [[Test Attributes]]
 
 ---
@@ -59,15 +59,6 @@
 
 ---
 
-### AI Testing
-- [[AI Testing]]
-
----
-
 ### Advanced
-- [[Auto Explorer]]
-- [[InputInjector]]
-- [[Visual Test Builder]]
-- [[Test Recording]]
 - [[Best Practices]]
 - [[Samples]]
