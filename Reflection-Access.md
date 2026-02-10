@@ -170,6 +170,10 @@ Call methods on objects via reflection using `.Invoke()`:
 Search.Reflect("GameManager.Instance").Invoke("StartGame");
 Search.Reflect("Player.Instance").Invoke("TakeDamage", 10f);
 
+// Call static methods on a type (no instance needed)
+Search.Reflect("ParseAccountAPI").Invoke("ForceInvalidateCurrentUser");
+Search.Reflect("PlayerPrefs").Invoke("DeleteAll");
+
 // Get return values with Invoke<T>
 bool isValid = Search.Reflect("Validator.Instance").Invoke<bool>("Validate", inputData);
 string result = Search.Reflect("Calculator.Instance").Invoke<string>("Calculate", 5, 10);
@@ -187,14 +191,32 @@ Search.Reflect("Player.Instance")
 int count = new Search().Name("Counter").Invoke<int>("GetCount");
 ```
 
+### Async Method Invocation
+
+Call async methods and await their completion using `.InvokeAsync()`:
+
+```csharp
+// Await an async static method
+await Search.Reflect("ParseAccountAPI").InvokeAsync("LogoutAsync");
+
+// Await an async instance method
+await Search.Reflect("GameManager.Instance").InvokeAsync("SaveAsync");
+
+// Get typed return value from async method
+var user = await Search.Reflect("UserService").InvokeAsync<User>("GetCurrentUserAsync");
+var data = await Search.Reflect("DataLoader.Instance").InvokeAsync<string>("LoadAsync", "config.json");
+```
+
 ### Method Resolution
 
-Methods are resolved using reflection:
+Methods are resolved using smart signature matching:
 
-1. **Signature Matching**: First attempts to match method by argument types
-2. **Name Fallback**: Falls back to matching by name only if signature fails
-3. **Private Access**: Both public and private methods are accessible
-4. **Component Search**: For UI elements, searches all components for the method
+1. **Exact Match**: First attempts to match method by exact argument types
+2. **Type-Compatible Match**: Falls back to scoring candidates by type compatibility (assignable types, implicit numeric conversions)
+3. **Optional Parameters**: Methods with default/optional parameters are matched — omitted args are filled with their default values
+4. **Static vs Instance**: Automatically uses static binding when `Reflect()` resolves to a type name (no instance)
+5. **Private Access**: Both public and private methods are accessible
+6. **Component Search**: For UI elements, searches all components for the method
 
 ```csharp
 // Works with private methods
@@ -203,6 +225,22 @@ Search.Reflect("GameManager.Instance").Invoke("InternalReset");
 // Works with overloaded methods (matches by argument types)
 Search.Reflect("Calculator").Invoke("Add", 5, 10);      // Add(int, int)
 Search.Reflect("Calculator").Invoke("Add", 5.0f, 10.0f); // Add(float, float)
+
+// Works with optional/default parameters
+// Given: void Configure(string name, int retries = 3, bool verbose = false)
+Search.Reflect("Server.Instance").Invoke("Configure", "main");           // uses defaults
+Search.Reflect("Server.Instance").Invoke("Configure", "main", 5);       // overrides retries
+Search.Reflect("Server.Instance").Invoke("Configure", "main", 5, true); // overrides all
+
+// Implicit numeric conversions (int -> long, float -> double, etc.)
+// Given: void SetValue(long amount)
+Search.Reflect("Counter.Instance").Invoke("SetValue", 42); // int passed to long param
+
+// Clear error messages when no match found
+// Throws: "Method 'Foo' not found on type 'Bar' matching arg types [String, Int32].
+//          Available signatures:
+//            Void Foo(String name, Float value)
+//            Void Foo(Int32 count)"
 ```
 
 ## Indexer Access
