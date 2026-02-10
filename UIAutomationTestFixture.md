@@ -30,8 +30,6 @@ On `SetUp()`:
 - Creates virtual input devices (mouse, keyboard, touchscreen)
 - Disables hardware input so only simulated input reaches the game
 - Enables unobserved exception capture
-- Suppresses error logs (so game errors don't fail UI tests)
-
 On `TearDown()`:
 - Re-enables hardware input devices
 - Removes virtual devices
@@ -106,7 +104,6 @@ DeletePersistentFile("saves/save1.json");
 |----------|------|---------|-------------|
 | `CaptureUnobservedException` | `bool` | `true` | Capture unobserved Task exceptions |
 | `DisableHardwareInput` | `bool` | `true` | Disable hardware, use only virtual devices |
-| `IgnoreErrorLogs` | `bool` | `true` | Error logs won't fail tests via `LogAssert` |
 
 ## Methods
 
