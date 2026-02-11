@@ -85,18 +85,7 @@ All Renderer types are searched, including their material textures:
 
 ### Material Texture Properties
 
-For 3D renderers, the following shader texture properties are checked:
-
-| Property | Description |
-|----------|-------------|
-| `_MainTex`, `_BaseMap`, `_BaseColorMap` | Albedo/diffuse texture |
-| `_BumpMap`, `_NormalMap`, `_DetailNormalMap` | Normal maps |
-| `_EmissionMap`, `_EmissiveColorMap` | Emission textures |
-| `_MetallicGlossMap`, `_MaskMap` | Metallic/smoothness maps |
-| `_OcclusionMap` | Ambient occlusion |
-| `_ParallaxMap`, `_HeightMap` | Height/parallax maps |
-| `_DetailAlbedoMap`, `_DetailMask` | Detail textures |
-| `_SpecGlossMap` | Specular map |
+For 3D renderers, **all** texture properties declared by the shader are checked automatically. This works with any render pipeline (Standard, URP, HDRP) and custom shaders — no hardcoded property name list is needed.
 
 ## Usage Examples
 
