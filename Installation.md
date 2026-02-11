@@ -7,7 +7,7 @@ Install UIAutomation via Unity Package Manager using a git URL.
 - Unity 2022.3 or later
 - Input System Package (New Input System)
 - TextMeshPro
-- Newtonsoft JSON
+- Custom NUnit (`com.unity.ext.nunit`) — installed automatically as a dependency
 
 ## Package Manager Installation
 

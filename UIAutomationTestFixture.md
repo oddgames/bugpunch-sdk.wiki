@@ -2,6 +2,8 @@
 
 `UIAutomationTestFixture` is the base class for UI automation tests. It follows Unity's `InputTestFixture` pattern with explicit `Setup()`/`TearDown()` lifecycle management. It handles input system configuration, hardware isolation, and settings save/restore automatically.
 
+> **Note:** The entire UIAutomation API is wrapped in `#if UNITY_INCLUDE_TESTS`. It compiles in the Editor and in test player builds, but is stripped from regular player builds. This prevents IL2CPP linker errors from NUnit references in production.
+
 ## Basic Usage
 
 ```csharp
