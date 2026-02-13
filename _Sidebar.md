@@ -59,6 +59,12 @@
 
 ---
 
+### Diagnostics
+- [[Test Report]]
+- [[Server Integration]]
+
+---
+
 ### Advanced
 - [[Best Practices]]
 - [[Samples]]

@@ -8,7 +8,7 @@ A UI automation testing framework for Unity projects.
 
 Add to your `Packages/manifest.json`:
 ```json
-"au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.2.0"
+"au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.2.9"
 ```
 
 ### 2. Create a Test
@@ -99,6 +99,10 @@ Open **Window > General > Test Runner** and run your PlayMode tests.
 - [[Wait and Find]] - Wait, WaitFor, Find, FindAll
 - [[Assertions]] - NUnit assertions with Find and GetValue
 - [[GameObject Manipulation]] - Disable, Enable, Freeze, Teleport, NoClip, Clip
+
+### Diagnostics
+- [[Test Report]] - Automatic screenshots, video recording, hierarchy snapshots, and console capture
+- [[Server Integration]] - Auto-upload test sessions to a centralized server
 
 ### Advanced
 - [[Best Practices]] - Writing maintainable tests
