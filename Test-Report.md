@@ -53,8 +53,11 @@ Console entries use extended log types beyond Unity's built-in set:
 
 Hierarchy snapshots capture every GameObject in the scene with:
 
-- Name, active state, path
+- Name, active state, path, instance ID
 - Screen-space bounds (x, y, w, h) for UI elements
+- World-space AABB bounds for 3D objects with Renderers (projected client-side using the VP matrix)
+- Depth ordering (camera distance for 3D, canvas sort order for UI)
+- Camera view-projection matrix for client-side 3D→screen coordinate conversion
 - Component annotations (Button, Toggle, Slider, Text, Image, etc.)
 - Child count and nested children structure
 

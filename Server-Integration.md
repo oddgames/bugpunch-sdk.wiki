@@ -45,7 +45,7 @@ await TestReport.UploadSession(zipPath, serverUrl, apiKey);
 
 Test runs group multiple test sessions from a single batch execution:
 
-- `RunStarted` creates a new run on the server
+- A run is created on the server when the first actual test method starts (not on suite/fixture discovery)
 - Each test session is uploaded with the run ID
 - `RunFinished` marks the run as complete
 - Stale runs (started but never finished) are auto-timed out by the server after 30 minutes

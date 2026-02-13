@@ -26,17 +26,24 @@ public class MyTests : UIAutomationTestFixture
 
 ## What It Does
 
+Before the first test (`RunStarted`):
+- Sets `Application.runInBackground = true` so tests keep running when the editor loses focus
+
 On `SetUp()`:
 - Saves original `InputSystem.settings` for restoration
 - Configures `InputSystem.settings` for background/editor input behavior
 - Creates virtual input devices (mouse, keyboard, touchscreen)
 - Disables hardware input so only simulated input reaches the game
 - Enables unobserved exception capture
+
 On `TearDown()`:
 - Re-enables hardware input devices
 - Removes virtual devices
 - Restores original `InputSystem.settings`
 - Disables exception capture
+
+After all tests (`RunFinished`):
+- Restores original `Application.runInBackground` value
 
 ## Features
 
