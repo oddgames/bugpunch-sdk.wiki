@@ -16,6 +16,7 @@ When a test runs via `UIAutomationTestFixture`:
 | Data | Description |
 |------|-------------|
 | `recording.mp4` | Full video of the test at 15 FPS, 1280x720 |
+| `video_timestamps.csv` | Per-frame session timestamps for video sync (see below) |
 | `screenshot_*.png` | Screenshots at action start and failure points |
 | `hierarchy_*.json` | Full scene hierarchy with screen-space bounds |
 | `session.json` | Structured timeline: events, logs, metadata |
@@ -30,6 +31,8 @@ The `session.json` file contains:
 - **logs** — All Unity console output (Debug.Log, warnings, errors, exceptions) plus action events with custom log types
 - **metadata** — Git branch/commit, app version, platform, machine name, screen resolution
 - **videoDuration** — Duration of the recorded video
+- **videoStartOffset** — Seconds between session start and recording start (for video-to-log sync)
+- **videoTimestampsFile** — Filename of the frame timestamp CSV sidecar
 
 ## Log Types
 
@@ -110,6 +113,19 @@ TestReport automatically detects Git or Plastic SCM branch and commit:
 // Disable auto-detection if needed
 TestReport.AutoDetectVCS = false;
 ```
+
+## Video Timestamp Sync
+
+Video recordings may not start at exactly session time zero and can drift due to encoder stalls. To enable accurate video-to-log synchronization, each session includes:
+
+**`videoStartOffset`** — The offset (in seconds) between when the test session started and when the recorder began capturing frames. The web viewer uses this to map between session timestamps and video playback position:
+
+```
+videoTime = sessionTime - videoStartOffset
+sessionTime = videoTime + videoStartOffset
+```
+
+**`video_timestamps.csv`** — A per-game-frame sidecar file that records the session-relative wall-clock time for every frame rendered while the recorder was active. Format: `frameIndex,sessionTime` (no header, times in seconds). This allows detection of encoder stalls or dropped frames where video time diverges from session time.
 
 ## See Also
 
