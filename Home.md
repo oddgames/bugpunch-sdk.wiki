@@ -1,6 +1,8 @@
-# UIAutomation Framework
+# Bugpunch SDK — UI Automation
 
-A UI automation testing framework for Unity projects.
+Bugpunch is ODD Games' Unity SDK for crash reporting, remote debugging and automated UI testing. This wiki covers the **UI automation API**: finding elements with `Search` and driving them with real Input System events through `ActionExecutor`.
+
+For crash reporting, the Remote IDE, analytics and the dashboard, see the full docs at [bugpunch.com/docs](https://bugpunch.com/docs).
 
 ## Quick Start
 
@@ -8,7 +10,11 @@ A UI automation testing framework for Unity projects.
 
 Add to your `Packages/manifest.json`:
 ```json
-"au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.2.9"
+{
+  "dependencies": {
+    "au.com.oddgames.bugpunch": "https://github.com/oddgames/bugpunch-sdk.git#v0.8.227"
+  }
+}
 ```
 
 ### 2. Create a Test
@@ -16,44 +22,45 @@ Add to your `Packages/manifest.json`:
 ```csharp
 using System.Threading.Tasks;
 using NUnit.Framework;
-using ODDGames.UIAutomation;
-using static ODDGames.UIAutomation.ActionExecutor;
+using ODDGames.BugpunchSdk;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
 [TestFixture]
-public class LoginTests : UIAutomationTestFixture
+public class LoginTests
 {
     [Test]
     public async Task Login_WithValidCredentials_Succeeds()
     {
-        await LoadScene("LoginScene");
+        await UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("LoginScene");
 
-        // Fill form using adjacent labels
+        // Fill the form using the labels next to each field
         await TextInput(Adjacent("Username:"), "testuser");
         await TextInput(Adjacent("Password:"), "password");
 
         // Submit and verify
         await Click(Text("Login"));
-        await WaitFor(Name("MainMenu"), seconds: 10);
+        await WaitFor(Name("MainMenu"), timeout: 10);
     }
 }
 ```
 
 ### 3. Run the Test
 
-Open **Window > General > Test Runner** and run your PlayMode tests.
+Open **Window > General > Test Runner**, select the **PlayMode** tab and run your tests.
 
 ## Requirements
 
-- Unity 2022.3+
-- Input System Package (New Input System only)
-- TextMeshPro
+- Unity 6000.3 or newer
+- Input System package (Active Input Handling set to **Input System Package (New)** or **Both**)
+- TextMeshPro, NUnit and the other dependencies resolve automatically from `package.json`
 
 ## Documentation
 
 ### Getting Started
 - [[Installation]]
 - [[Creating Your First Test]]
-- [[UIAutomationTestFixture]] - Base class with input isolation, scene loading, and more
+- [[UIAutomationTestFixture]] - Optional base class pattern (input isolation, scene loading)
+- [[Test Attributes]] - Organising tests, `[BugpunchTestReset]`
 
 ### Search API
 
@@ -82,33 +89,36 @@ Open **Window > General > Test Runner** and run your PlayMode tests.
 
 **Modifiers**
 - [[Search.Modifiers]] - Not, With, Where, Or, Interactable
-- [[Availability Filtering]] - IncludeInactive, IncludeDisabled
+- [[Availability Filtering]] - IncludeInactive, IncludeOffScreen, Interactable
 
 **Combining**
 - [[Search Chaining]] - Combine multiple conditions
+- [[Iterating Elements]] - FindAll, FindItems and per-item actions
 
 **Reflection**
-- [[Reflection Access]] - Search.Reflect(), Property(), game state access
+- [[Reflection Access]] - Search.Reflect(), Property(), Invoke(), game state access
 - [[Indexers]] - Array, list, and dictionary access
 
 ### Test Actions
-- [[Click Actions]] - Click, DoubleClick, Hold
-- [[Text Input]] - TextInput, PressKey, PressKeys
-- [[Drag Actions]] - Drag, DragTo, DragSlider
+- [[Test Actions]] - Overview of every action
+- [[Click Actions]] - Click, DoubleClick, TripleClick, Hold, ClickDropdown, ClickSlider
+- [[Text Input]] - TextInput, Type, PressKey, PressKeys, HoldKey
+- [[Drag Actions]] - Drag, DragTo, DragFromTo, DragSlider, Scroll, ScrollTo
 - [[Gesture Input]] - Swipe, Pinch, Rotate, TwoFingerSwipe
-- [[Wait and Find]] - Wait, WaitFor, Find, FindAll
+- [[Wait and Find]] - Wait, WaitFor, WaitForNot, Find, FindAll, SceneChange
 - [[Assertions]] - NUnit assertions with Find and GetValue
 - [[GameObject Manipulation]] - Disable, Enable, Freeze, Teleport, NoClip, Clip
 
 ### Diagnostics
-- [[Test Report]] - Automatic screenshots, video recording, hierarchy snapshots, and console capture
-- [[Server Integration]] - Auto-upload test sessions to a centralized server
+- [[Test Report]] - Action logging, screenshots and hierarchy snapshots
+- [[Server Integration]] - Connecting the SDK and uploading test sessions to Bugpunch
 
 ### Advanced
 - [[Best Practices]] - Writing maintainable tests
-- [[Samples]] - Example tests and scenes
+- [[Samples]] - Sample scene and example tests
 
 ## Links
 
-- [GitHub Repository](https://github.com/oddgames/ui-automation)
-- [Changelog](https://github.com/oddgames/ui-automation/blob/main/package/CHANGELOG.md)
+- [Package repository](https://github.com/oddgames/bugpunch-sdk)
+- [Changelog](https://github.com/oddgames/bugpunch-sdk/blob/main/CHANGELOG.md)
+- [Bugpunch dashboard](https://bugpunch.com)

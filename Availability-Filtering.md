@@ -1,133 +1,90 @@
 # Availability Filtering
 
-Control whether searches include inactive GameObjects or disabled/non-interactable components.
+Control whether searches consider inactive or off-screen GameObjects, and how to filter on interactability.
 
 ## Default Behavior
 
-By default, all search methods only find elements that are:
-- **Active** - `GameObject.activeInHierarchy` is true
-- **Enabled** - Component is enabled and interactable (CanvasGroup.interactable, etc.)
+By default a search only returns GameObjects that are:
+- **Active** — `activeInHierarchy` is true.
+- **On screen** — the object has non-empty screen bounds that overlap the screen. Bounds come from a `RectTransform`, else an enabled `Renderer`, else an enabled `Collider`; objects with none of these (empty parents, managers, cameras) have no bounds and are skipped.
 
-This matches what a real user can interact with.
+Interactability is **not** filtered: a `Button` with `interactable = false` still matches, so there is no opt-in for non-interactable elements. Use `Interactable()` to require interactable ones, or `With<Selectable>(s => !s.interactable)` to find only disabled ones.
 
 ## Including Inactive GameObjects
 
-Use `IncludeInactive()` to find GameObjects that have `SetActive(false)`:
+`IncludeInactive()` also searches objects that are `SetActive(false)` (or under an inactive parent):
 
 ```csharp
 // Find a hidden panel
 var panel = await Find<RectTransform>(Name("HiddenPanel").IncludeInactive());
-
-// Wait for an inactive element to exist (not necessarily visible)
-await Wait(Name("LoadingScreen").IncludeInactive());
+Assert.IsFalse(panel.gameObject.activeInHierarchy);
 ```
 
-## Including Disabled Components
+## Including Off-Screen GameObjects
 
-Use `IncludeDisabled()` to find components that are disabled or non-interactable:
+`IncludeOffScreen()` drops the on-screen requirement. Use it for objects outside the camera view, scrolled out of the screen, or with no visual bounds at all:
 
 ```csharp
-// Find a disabled button
-var button = await Find<Button>(Name("SubmitButton").IncludeDisabled());
+// A manager object with no Renderer / RectTransform
+var manager = await Find<Transform>(Name("GameManager").IncludeOffScreen());
 
-// Check if a button exists but is disabled
-var disabledBtn = await Find<Button>(
-    Text("Submit").IncludeDisabled(),
-    required: false
-);
-if (disabledBtn != null && !disabledBtn.interactable)
-{
-    Debug.Log("Button exists but is disabled");
-}
+// 3D object that may be behind the camera
+var crate = await Find<Rigidbody>(Name("Crate_07").IncludeOffScreen());
 ```
 
-## Combining Filters
+## Interactable Elements
 
-Chain both methods to find any matching element regardless of state:
+`Interactable()` keeps only objects with a `Selectable` whose `interactable` flag is true:
 
 ```csharp
-// Find element regardless of active/enabled state
-var element = await Find<Transform>(
-    Name("OptionalFeature")
-        .IncludeInactive()
-        .IncludeDisabled()
-);
+await Click(Type<Button>().Interactable());
+
+// Wait until Submit becomes clickable
+await WaitFor(Name("SubmitButton").Interactable(), 5f);
 ```
 
-## What Counts as "Disabled"
+It reads `Selectable.interactable` only — a parent `CanvasGroup` with `interactable = false` is not considered. Add a `Where` predicate if you need that:
 
-The framework checks several conditions:
-
-| Check | Description |
-|-------|-------------|
-| `Behaviour.enabled` | Component's enabled property |
-| `CanvasGroup.interactable` | Parent CanvasGroup interactability |
-| `CanvasGroup.alpha` | Parent CanvasGroup visibility (alpha > 0) |
+```csharp
+await Click(
+    Type<Button>().Where(go => go.GetComponent<Selectable>().IsInteractable())
+);
+```
 
 ## Use Cases
 
-### Verifying Hidden Elements Exist
+### Verifying a Disabled Button
 
 ```csharp
-// Verify a modal exists but is hidden
-var modal = await Find<RectTransform>(
-    Name("ConfirmationModal").IncludeInactive(),
-    required: true
-);
-Assert.IsFalse(modal.gameObject.activeInHierarchy);
-```
-
-### Waiting for Element to Become Active
-
-```csharp
-// First verify element exists (even if inactive)
-await Find<Transform>(Name("ResultPanel").IncludeInactive());
-
-// Then wait for it to become active (default behavior)
-await Wait(Name("ResultPanel"), seconds: 10);
-```
-
-### Testing Disabled States
-
-```csharp
-// Submit button should be disabled until form is valid
-var submitBtn = await Find<Button>(
-    Text("Submit").IncludeDisabled()
-);
+// Default search already finds non-interactable buttons
+var submitBtn = await Find<Button>(Name("SubmitButton"));
 Assert.IsFalse(submitBtn.interactable, "Submit should be disabled");
 
-// Fill form
+// Fill the form, then wait for it to become interactable
 await TextInput(Adjacent("Email:"), "test@example.com");
-
-// Now button should be enabled (use default search)
-await Wait(Text("Submit"), seconds: 5);
+await WaitFor(Name("SubmitButton").Interactable(), 5f);
 ```
 
-## Interactable Filter
+### Probing Without Failing
 
-Use `Interactable()` to explicitly require Selectable components to be interactable:
+`Find<T>` fails the test when nothing matches unless you pass `throwIfMissing: false`, in which case it returns `null`:
 
 ```csharp
-// Find only interactable buttons (this is already the default)
-await Click(Type<Button>().Interactable());
-
-// Useful when combined with IncludeDisabled to filter afterward
-var buttons = await FindAll<Button>(Type<Button>().IncludeDisabled());
-var interactableButtons = buttons.Where(b => b.interactable).ToList();
+var optional = await Find<Button>(Name("PromoButton"), throwIfMissing: false, seconds: 2f);
+if (optional != null && !optional.interactable)
+{
+    Debug.Log("Promo button exists but is disabled");
+}
 ```
 
-## Migration from Availability Enum
-
-If you're upgrading from an older version that used the `Availability` enum:
+### Waiting for an Element to Become Active
 
 ```csharp
-// Old API (v1.0.22 and earlier):
-await Find<T>(search, true, 10, Availability.Active | Availability.Enabled);
-await Find<T>(search, true, 10, Availability.All);
+// It exists (even if inactive)...
+await Find<Transform>(Name("ResultPanel").IncludeInactive());
 
-// New API (v1.0.23+):
-await Find<T>(search, true, 10);  // Default: active and enabled only
-await Find<T>(search.IncludeInactive().IncludeDisabled(), true, 10);  // Include all
+// ...then wait up to 10 s for it to become active
+await WaitFor(Name("ResultPanel"), 10f);
 ```
 
 ## Related Pages

@@ -17,6 +17,8 @@ await Click(Text("Save Changes"));
 await Click(Name("SettingsButton_v2"));
 ```
 
+Remember there is no implicit string conversion: `Click("Settings")` doesn't compile — wrap it in `Text(...)`, `Name(...)` or another search.
+
 ### Use Adjacent for Forms
 
 Form fields are best found by their labels:
@@ -42,12 +44,13 @@ await WaitFor(Name("LoadingScreen"));
 
 ### Required Imports
 
-All test files should include the static import for ActionExecutor:
+Every test file needs the static import for `ActionExecutor`:
 
 ```csharp
-using NUnit.Framework;
 using System.Threading.Tasks;
-using static ODDGames.UIAutomation.ActionExecutor;
+using NUnit.Framework;
+using ODDGames.BugpunchSdk;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
 [TestFixture]
 public class MyTests
@@ -66,32 +69,22 @@ Each test should verify one thing:
 
 ```csharp
 // Good - focused tests
-[Test] public async Task Login_WithValidCredentials_ShowsMainMenu() { }
-[Test] public async Task Login_WithInvalidPassword_ShowsErrorMessage() { }
-[Test] public async Task Login_WithEmptyFields_ShowsValidationError() { }
-
-// Avoid - tests multiple scenarios
-[Test]
-public async Task LoginTest()
-{
-    // Tests valid login
-    // Then tests invalid login
-    // Then tests empty fields
-    // Hard to maintain, unclear what failed
-}
+[Test] public async Task Login_WithValidCredentials_ShowsMainMenu() { await Task.CompletedTask; }
+[Test] public async Task Login_WithInvalidPassword_ShowsErrorMessage() { await Task.CompletedTask; }
+[Test] public async Task Login_WithEmptyFields_ShowsValidationError() { await Task.CompletedTask; }
 ```
 
-### Arrange-Act-Assert Pattern
+A single `LoginTest` that tries valid, invalid and empty credentials in turn is hard to maintain and doesn't tell you which case broke.
 
-Structure tests clearly:
+### Arrange-Act-Assert Pattern
 
 ```csharp
 [Test]
 public async Task UserCanLogin()
 {
-    // Arrange - get to starting state
-    await LoadScene("LoginScene");
-    await Click(Text("Login"));
+    // Arrange - get to the starting state
+    await UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("LoginScene");
+    await WaitForStableFrameRate();
 
     // Act - perform the action being tested
     await TextInput(Adjacent("Username:"), "testuser");
@@ -99,7 +92,7 @@ public async Task UserCanLogin()
     await Click(Text("Submit"));
 
     // Assert - verify the result
-    await WaitFor(Name("Dashboard"), seconds: 10);
+    await WaitFor(Name("Dashboard"), timeout: 10);
 }
 ```
 
@@ -107,45 +100,36 @@ public async Task UserCanLogin()
 
 ### Always Wait for UI
 
-Never assume UI is ready immediately:
+Actions already wait for their target to appear and settle (up to `DefaultSearchTime`, 10 s), so clicking a button that a dialog is about to show is safe. Add an explicit `WaitFor` when the *state* you care about isn't the next thing you click:
 
 ```csharp
-// Good
 await Click(Text("Open Dialog"));
-await WaitFor(Name("Dialog"), seconds: 5);
-await Click(Text("Confirm"));
-
-// Bad - race condition
-await Click(Text("Open Dialog"));
+await WaitFor(Name("Dialog"), timeout: 5);
 await Click(Text("Confirm"));
 ```
 
 ### Use Appropriate Timeouts
 
-Different operations need different timeouts:
-
 ```csharp
 // Fast UI transitions
-await WaitFor(Name("Menu"), seconds: 2);
+await WaitFor(Name("Menu"), timeout: 2);
 
 // Network operations
-await WaitFor(Name("DataLoaded"), seconds: 30);
+await WaitFor(Name("DataLoaded"), timeout: 30);
 
 // Scene loads
-await WaitFor(Name("GameplayUI"), seconds: 60);
+await WaitFor(Name("GameplayUI"), timeout: 60);
 ```
 
 ### Wait for Conditions, Not Time
 
 ```csharp
-// Good - waits for actual condition
-await WaitFor(
-    Text("Submit").With<Button>(b => b.interactable),
-    seconds: 10
-);
+// Good - returns as soon as the button is interactable
+await WaitFor(Text("Submit").With<Button>(b => b.interactable), timeout: 10);
+await Click(Text("Submit"));
 
-// Bad - arbitrary fixed wait
-await Wait(seconds: 2);
+// Bad - arbitrary fixed wait, slow and still flaky
+await Wait(2f);
 await Click(Text("Submit"));
 ```
 
@@ -153,33 +137,17 @@ await Click(Text("Submit"));
 
 ### Keep Tests Independent
 
-Tests should not depend on other tests:
-
-```csharp
-// Good - each test sets up its own state
-[Test]
-public async Task ViewProfile_ShowsUserInfo()
-{
-    await LoadScene("MainScene");
-    await Login("testuser", "password");
-    await Click(Text("Profile"));
-    await WaitFor(Text("testuser"));
-}
-
-// Bad - depends on previous test
-[Test]
-public async Task EditProfile_UpdatesName()
-{
-    // Assumes ViewProfile test ran first and we're already on profile page
-    await Click(Text("Edit"));
-}
-```
+Each test sets up its own state (loads its scene, logs in) rather than relying on an earlier test having left the game on the right screen. NUnit does not guarantee test order unless you use `[Order]`.
 
 ### Extract Common Actions
 
-Create helper methods for repeated sequences:
-
 ```csharp
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine.SceneManagement;
+using ODDGames.BugpunchSdk;
+using static ODDGames.BugpunchSdk.ActionExecutor;
+
 [TestFixture]
 public class GameTests
 {
@@ -189,79 +157,79 @@ public class GameTests
         await TextInput(Adjacent("Username:"), user);
         await TextInput(Adjacent("Password:"), pass);
         await Click(Text("Submit"));
-        await WaitFor(Name("Dashboard"), seconds: 10);
+        await WaitFor(Name("Dashboard"), timeout: 10);
     }
 
     private async Task Logout()
     {
         await Click(Text("Menu"));
         await Click(Text("Logout"));
-        await WaitFor(Name("LoginScreen"), seconds: 5);
+        await WaitFor(Name("LoginScreen"), timeout: 5);
     }
 
     [Test]
     public async Task UserCanLoginAndLogout()
     {
-        await LoadScene("MainScene");
+        await SceneManager.LoadSceneAsync("MainScene");
         await Login("testuser", "password");
         await Logout();
     }
 }
 ```
 
+For setup shared by many fixtures, see the copy-in base class on [[UIAutomationTestFixture]].
+
 ### Use Descriptive Names
 
-```csharp
-// Good - clear what's being tested
-[Test]
-public async Task AddToCart_FromProductPage_IncreasesCartCount() { }
-
-// Bad - unclear
-[Test]
-public async Task CartTest1() { }
-```
-
-## Performance
-
-### Don't Over-Wait
-
-Use just enough wait time:
-
-```csharp
-// Good - reasonable timeout with early exit
-await WaitFor(Name("Panel"), seconds: 5);
-
-// Wasteful - always waits full duration
-await Wait(seconds: 5);
-```
-
-### Parallel Independent Actions
-
-When actions don't depend on each other, they can run concurrently in the UI but tests should still be sequential to ensure proper observation.
+`AddToCart_FromProductPage_IncreasesCartCount` says what failed; `CartTest1` doesn't.
 
 ## Error Handling
 
 ### Check for Optional Elements
 
 ```csharp
-// Handle optional tutorial popup
-var tutorial = await Find<Transform>(
-    Name("TutorialPopup"),
-    required: false,
-    searchTime: 2
-);
-if (tutorial != null)
+// Handle an optional tutorial popup without failing
+if (await Name("TutorialPopup").Exists(2f))
 {
     await Click(Text("Close"));
 }
 ```
 
-### Fail with Clear Messages
+### Let Failures Explain Themselves
 
-Let the framework's timeout messages help debugging - they include what was being searched for.
+A failed action logs `FAILED` with the search it was running and throws `ActionExecutor.BugpunchTestFailureException`. Don't wrap actions in `try`/`catch` just to re-throw with your own message.
+
+## Gotchas
+
+### `Path` Name Clash
+
+`using static ODDGames.BugpunchSdk.ActionExecutor;` imports the `Path(...)` search, which hides `System.IO.Path`. Fully qualify file paths:
+
+```csharp
+var savePath = System.IO.Path.Combine(Application.persistentDataPath, "save.json");
+```
+
+### Expected Failures and LogAssert
+
+Because failures are logged with `Debug.LogError`, a test that deliberately triggers one must expect the log — or Unity's test runner fails it on the unexpected error. Call `LogAssert.Expect(LogType.Error, new Regex("FAILED"))` (from `UnityEngine.TestTools`) before the failing action:
+
+```csharp
+// LogAssert.Expect(...) goes here
+try
+{
+    await Click(Name("DoesNotExist"), searchTime: 0.5f);
+    Assert.Fail("Expected the click to fail");
+}
+catch (BugpunchTestFailureException) { }
+```
+
+### `Property` Attribute Ambiguity
+
+`[Property]` exists in both NUnit and UnityEngine. Alias it: `using Property = NUnit.Framework.PropertyAttribute;` (see [[Test Attributes]]).
 
 ## Related Pages
 
 - [[Creating Your First Test]]
+- [[Test Actions]]
 - [[Search Queries]]
-- [[Test Recording]]
+- [[Wait and Find]]

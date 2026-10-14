@@ -4,168 +4,143 @@ Filter elements based on their position in the GameObject hierarchy.
 
 ## Overview
 
-Hierarchy filters let you find elements based on their parent, children, ancestors, descendants, or siblings. This is useful when:
-- Multiple elements have the same name but different parents
-- You need to find a button inside a specific panel
-- You want to find elements relative to a known element
+Hierarchy filters match elements by their parent, children, ancestors, descendants, or siblings. Use them when:
+- Multiple elements share a name but live under different parents
+- You need a button inside a specific panel
+- You want a container identified by what it holds (e.g. a button by its label)
+
+Every filter takes either a `Search` or a string. A string is shorthand for `Name(...)`, so `HasParent("Toolbar")` means `HasParent(Name("Toolbar"))`.
 
 ## Filters
 
 ### HasParent
 
-Find elements whose **immediate parent** matches a search.
+The **immediate parent** matches.
 
 ```csharp
-// Find buttons directly inside "Toolbar"
 await Click(Type<Button>().HasParent("Toolbar"));
-
-// Find input fields directly inside settings panel
 await TextInput(Type<TMP_InputField>().HasParent(Name("SettingsPanel")), "value");
 ```
 
 ### HasAncestor
 
-Find elements with **any ancestor** (parent, grandparent, etc.) matching a search.
+**Any ancestor** (parent, grandparent, …) matches.
 
 ```csharp
-// Find any button anywhere under "MainMenu"
 await Click(Type<Button>().HasAncestor("MainMenu"));
-
-// Find sliders anywhere inside a scroll view
 var sliders = await FindAll<Slider>(Type<Slider>().HasAncestor(Type<ScrollRect>()));
 ```
 
 ### HasChild
 
-Find elements that have an **immediate child** matching a search.
+An **immediate child** matches.
 
 ```csharp
-// Find panels that contain an "Icon" child
 await Click(Name("*Panel*").HasChild("Icon"));
+await Click(Type<Button>().HasChild(Texture("settings_icon")));
 
-// Find buttons with a specific icon
-await Click(Type<Button>().HasChild(Sprite("settings_icon")));
-
-// Find buttons by their text label (v1.0.38+)
-await Click(HasChild(Text("Submit")).Type<Button>());
+// Button by its text label
+await Click(Type<Button>().HasChild(Text("Submit")));
 ```
 
-> **Note (v1.0.38)**: `Text()` now only matches elements with text components directly attached. Use `HasChild(Text(...))` to find parent containers like buttons. See [[Search.Text]] for details.
+`Text()` only matches the object that carries the text component, so `HasChild(Text(...))` / `HasDescendant(Text(...))` is how you find the button that owns a label. See [[Search.Text]].
 
 ### HasDescendant
 
-Find elements that have **any descendant** (child, grandchild, etc.) matching a search.
+**Any descendant** (child, grandchild, …) matches.
 
 ```csharp
-// Find scroll views containing "Load More" text anywhere
 await Click(Type<ScrollRect>().HasDescendant(Text("Load More")));
-
-// Find panels containing any button
 var panels = await FindAll<RectTransform>(Name("*Panel").HasDescendant(Type<Button>()));
 
-// Find buttons with deeply nested text (v1.0.38+)
-// Button → Container → Label → Text ("Play")
-await Click(HasDescendant(Text("Play")).Type<Button>());
+// Button → Container → Label ("Play")
+await Click(Type<Button>().HasDescendant(Text("Play")));
 ```
 
 ### HasSibling
 
-Find elements that have a **sibling** (same parent) matching a search.
+Another child of the **same parent** matches.
 
 ```csharp
-// Find input fields next to labels
 await TextInput(Type<TMP_InputField>().HasSibling(Text("Username:")), "testuser");
-
-// Find buttons that have a sibling icon
 await Click(Type<Button>().HasSibling(Name("*Icon*")));
 ```
 
-## Transform Methods
+### GetParent&lt;T&gt; / GetChild&lt;T&gt;
 
-These methods change **what** is returned, not what is matched.
-
-### GetParent / GetParent<T>
-
-Return the **parent** of the matched element instead of the element itself.
+Despite the names, these are **filters**, not navigation: they keep elements that have a component `T` somewhere above (`GetParent<T>`) or below (`GetChild<T>`) them, excluding the element itself. The optional predicate tests that component.
 
 ```csharp
-// Find "Icon" but return its parent
-await Click(Name("Icon").GetParent());
+// Buttons inside any ScrollRect
+var listButtons = await FindAll<Button>(Type<Button>().GetParent<ScrollRect>());
 
-// Find text and return its parent Button
-var button = await Find<Button>(Text("Submit").GetParent<Button>());
+// Buttons inside a vertical ScrollRect
+var verticalButtons = await FindAll<Button>(Type<Button>().GetParent<ScrollRect>(sr => sr.vertical));
 
-// Find icon and get parent with ScrollRect component
-var scrollRect = await Find<ScrollRect>(Sprite("item_*").GetParent<ScrollRect>());
+// Panels that contain an interactable Button somewhere below
+var panels2 = await FindAll<RectTransform>(Name("*Panel*").GetChild<Button>(b => b.interactable));
 ```
 
-### GetChild
+## Navigation Methods
 
-Return a **child** of the matched element at a specific index.
+These change **what is returned**, not what is matched. They run after matching and ordering, and drop results that have no such relative.
+
+### GetParent
+
+Return the parent of each match.
 
 ```csharp
-// Find "Container" but return its first child
-await Click(Name("Container").GetChild(0));
+// Find the "Icon" but click its parent
+await Click(Name("Icon").GetParent());
+```
 
-// Get the second child of a panel
+### GetChild(index)
+
+Return the child at `index` of each match.
+
+```csharp
+await Click(Name("Container").GetChild(0));
 var secondItem = await Find<Transform>(Name("ItemList").GetChild(1));
 ```
 
-### GetChild<T>
+### GetSibling(offset)
 
-Return a child that has a specific component type.
-
-```csharp
-// Find panel and return its child Button
-var button = await Find<Button>(Name("SettingsPanel").GetChild<Button>());
-
-// Find container and get child Slider
-await ClickSlider(Name("VolumeContainer").GetChild<Slider>(), 0.5f);
-```
-
-### GetSibling
-
-Return a **sibling** of the matched element at a relative offset.
+Return the sibling at a relative offset (`+1` next, `-1` previous).
 
 ```csharp
-// Find "Label" and return the next sibling (+1)
+// The object right after the "Username:" label
 await Click(Text("Username:").GetSibling(1));
 
-// Find element and get previous sibling (-1)
 var prev = await Find<Transform>(Name("Item3").GetSibling(-1));
 ```
 
 ## Examples
 
-### Finding Buttons in Specific Panels
+### Buttons in Specific Panels
 
 ```csharp
-// Click "Submit" button only if it's in the login panel
-await Click(Text("Submit").HasAncestor("LoginPanel"));
-
-// Click any button in the toolbar
+await Click(Type<Button>().HasChild(Text("Submit")).HasAncestor("LoginPanel"));
 await Click(Type<Button>().HasParent("Toolbar").First());
 ```
 
-### Navigating Form Fields
+### Form Fields
 
 ```csharp
-// Find input field that's a sibling of "Email:" label
+// Input that's a sibling of the "Email:" label
 await TextInput(Type<TMP_InputField>().HasSibling(Text("Email:")), "test@example.com");
 
-// Alternative: use Adjacent for form fields (recommended)
+// Usually simpler: Adjacent
 await TextInput(Adjacent("Email:"), "test@example.com");
 ```
 
-### Working with Nested Structures
+### Nested Structures
 
 ```csharp
-// Find the scroll view that contains our target item
 var scrollView = await Find<ScrollRect>(
     Type<ScrollRect>().HasDescendant(Text("Rare Item"))
 );
 
-// Find panels that have both a title and a close button
+// Panels with both a title and a close button
 var closablePanels = await FindAll<RectTransform>(
     Name("*Panel")
         .HasChild(Name("Title"))
@@ -173,22 +148,18 @@ var closablePanels = await FindAll<RectTransform>(
 );
 ```
 
-### Getting Parent Components
+### Getting Components Above a Match
+
+`Find<T>` already falls back to the matched object's children and then parents, so you can match the icon or label and ask for the owning component:
 
 ```csharp
-// Click an icon but interact with its parent button
-await Click(Sprite("play_icon").GetParent<Button>());
-
-// Find text and get the scroll rect it's inside
+var playButton = await Find<Button>(Texture("play_icon"));
 var container = await Find<ScrollRect>(Text("Item *").GetParent<ScrollRect>());
 ```
 
 ## Chaining
 
-Hierarchy filters can be combined with other search methods:
-
 ```csharp
-// Find interactable button in settings panel, top-right region
 await Click(
     Type<Button>()
         .HasAncestor("SettingsPanel")

@@ -1,208 +1,151 @@
 # Search Queries
 
-The `Search` class provides a fluent API for finding UI elements in your scene. All search methods support wildcard patterns using `*`.
+The `Search` class (namespace `ODDGames.BugpunchSdk`) is a fluent builder for finding GameObjects in your scene. Every condition you chain must match (AND), and all string patterns support `*` wildcards and `|` alternatives.
 
 ## Overview
 
-With `using static ODDGames.UIAutomation.ActionExecutor;`, use helper methods directly:
+With `using static ODDGames.BugpunchSdk.ActionExecutor;` the query factories are available as bare helpers:
 
 ```csharp
-// Helper methods available via using static
 await Click(Text("Play Game"));                  // By visible text
 await Click(Name("PlayButton"));                 // By GameObject name
 await Click(Type<Button>());                     // By component type
-await Click(Adjacent("Username:"));              // By adjacent label
+await TextInput(Adjacent("Username:"), "bob");   // By adjacent label
 await Click(Name("btn_*").Type<Button>());       // Chained conditions
 ```
 
-You can also use `new Search()` directly:
+You can also start from `new Search()` and chain the same methods. `new Search("Play")` is shorthand for `new Search().Text("Play")`:
 
 ```csharp
-// Create Search instances manually
 await Click(new Search().Name("PlayButton"));
 await Click(new Search().Text("Play Game"));
-await Click(new Search().Type<Button>());
+await Click(new Search("Play Game"));
 ```
 
-Static path access (works anywhere):
+Actions take a `Search` — there is no implicit conversion from `string`, so write `Click(Text("Play"))`, not `Click("Play")`.
+
+Static path access to game state goes through `Search.Reflect` (or the `Reflect` shortcut):
 
 ```csharp
-var health = Search.Reflect("Player.Instance.Health").FloatValue;
+var health = Search.Reflect("Player.Instance.Health").GetValue<float>();
 ```
 
-## Search Methods
+## Query Factories
 
-| Method | Description |
-|--------|-------------|
-| `Name(pattern)` | Match by GameObject name |
-| `Text(pattern)` | Match by Text/TMP_Text content |
-| `Type<T>()` | Match by component type |
-| `Type(typeName)` | Match by component type name (string) |
-| `Sprite(pattern)` | Match by sprite name in Image/SpriteRenderer |
-| `Path(pattern)` | Match by hierarchy path |
-| `Tag(tag)` | Match by GameObject tag |
-| `Adjacent(text, direction)` | Match interactable adjacent to text label |
-| `Any(pattern)` | Match name, text, sprite, or path |
+Each shortcut is equivalent to `new Search().<Method>(...)`:
 
-## Static Factory Methods
+| Shortcut | Matches |
+|----------|---------|
+| `Name(pattern)` | GameObject name |
+| `Text(pattern)` | `TMP_Text` / legacy `Text` content on the object itself |
+| `Type<T>()` | Objects with a component of type `T` |
+| `Type(typeName)` | Objects with a component whose type name matches (wildcards allowed) |
+| `Texture(pattern)` | Sprite / texture names on the object or its children |
+| `Path(pattern)` | Full hierarchy path (`/Canvas/Panel/Button`) |
+| `Tag(tag)` | Unity tag (exact, case-sensitive) |
+| `Any(pattern)` | Name, text, texture, or path |
+| `Adjacent(text, direction)` | The interactable best aligned next to a text label |
+| `Near(text, direction?)` | Elements ordered by distance to a text label |
+| `Reflect(path)` | A static path resolved through reflection (not a scene search) |
 
-| Method | Description |
-|--------|-------------|
-| `Search.Reflect(path)` | Access static fields/properties via reflection |
+The shortcuts take only the pattern. `Name` and `Text` also accept `ignoreCase` when called as chained methods, e.g. `new Search().Name("Play", ignoreCase: false)`.
 
-## Wildcard Patterns
+## Patterns
 
-All pattern-based searches support `*` wildcards:
+Matching is against the whole string, case-insensitive by default:
 
 ```csharp
-// Prefix match
-new Search().Name("btn_*")          // btn_play, btn_settings, etc.
-
-// Suffix match
-new Search().Name("*Button")        // PlayButton, SettingsButton, etc.
-
-// Contains match
-new Search().Text("*score*")        // "High score: 100", "Your score", etc.
-
-// Multiple wildcards
-new Search().Path("*/Menu/*/Button")
+var prefix   = Name("btn_*");            // btn_play, btn_settings
+var suffix   = Name("*Button");          // PlayButton, SettingsButton
+var contains = Text("*score*");          // "High score: 100"
+var anyOf    = Text("OK|Okay|Confirm");  // any of the alternatives
+var mixed    = Text("*Yes*|*OK*");       // wildcards inside alternatives
 ```
 
-## Text Search Shortcut
+`*` matches any run of characters, including `/` in paths. Without a `*`, a pattern must equal the value exactly (ignoring case). An empty pattern never matches.
 
-`Text()` is the most common search method:
+## What a Search Finds by Default
+
+- **Active objects only** — add `.IncludeInactive()` to search `SetActive(false)` objects too.
+- **On-screen objects only** — the object's screen bounds (from its `RectTransform`, enabled `Renderer`, or enabled `Collider`) must be non-empty and overlap the screen. Objects with none of those (empty GameObjects, cameras, managers) are skipped unless you add `.IncludeOffScreen()`.
+- **Interactable state is not checked** — a `Button` with `interactable = false` still matches. Add `.Interactable()` to require it.
+- **Ordering** — results are ordered closest-first: UI by canvas sorting order (later siblings first), 3D objects by distance from `Camera.main`. Any ordering/selection modifier replaces this (see [[Search.Ordering]]).
+- **Stability** — `Find` waits until the same matches have been returned for three consecutive frames, so mid-animation layouts settle before you act.
+
+See [[Availability Filtering]].
+
+## Running a Search
+
+Most of the time you hand a `Search` to an action (`Click`, `TextInput`, `Find<T>`, `WaitFor`, …). You can also run it directly:
 
 ```csharp
-// Find by visible text
-await Click(Text("Play"));
-await Click(Text("Play Game"));
+var search = Name("PlayButton");
+
+GameObject go = await search.Find();                    // null if nothing matched in time
+GameObject second = await search.Find(5f, index: 1);    // second match, 5 s timeout
+var all = await search.FindAll(2f);                     // List<GameObject>, empty if none
+bool exists = await search.Exists(1f);
+SearchValidation check = await search.Validate(1f);     // check.Count, check.MatchedNames, check.Message
+Vector2 screenPos = await search.GetScreenPosition();   // throws TimeoutException if not found
+bool matches = search.Matches(go);                      // test one object, no waiting
 ```
 
-## Additional Search Methods
-
-### Sprite
-
-Find elements by their sprite name:
+## Chaining
 
 ```csharp
-// Find Image or SpriteRenderer by sprite name
-await Click(new Search().Sprite("icon_settings"));
-await Click(new Search().Sprite("*_selected"));
-```
-
-### Tag
-
-Find GameObjects by Unity tag:
-
-```csharp
-// Find by exact tag
-await Click(new Search().Tag("Player"));
-await Click(new Search().Tag("Enemy"));
-```
-
-### Any
-
-Match against name, text, sprite, or path:
-
-```csharp
-// Find by any matching criteria
-await Click(new Search().Any("Settings"));  // Matches name OR text OR sprite OR path
-```
-
-## Chaining Methods
-
-Combine multiple conditions:
-
-```csharp
-// Button named "Submit" with specific text
-await Click(new Search().Name("Submit*").Text("Submit Form"));
+// Named button with specific text on a child
+await Click(Name("Submit*").HasChild(Text("Submit Form")));
 
 // Toggle that's currently off
-await Click(new Search().Type<Toggle>().With<Toggle>(t => !t.isOn));
+await Click(Type<Toggle>().With<Toggle>(t => !t.isOn));
 
-// Button in specific parent
-await Click(new Search().Text("OK").HasParent("DialogPanel"));
+// Button whose parent is DialogPanel
+await Click(Type<Button>().HasParent("DialogPanel"));
 ```
 
-See [[Search Chaining]] for more details.
+See [[Search Chaining]], [[Search.Hierarchy]] and [[Search.Modifiers]].
 
 ## Negation with Not
 
-Negate conditions using the `Not` property:
+`Not` negates the next condition only:
 
 ```csharp
-// Find button NOT in settings panel
-await Click(
-    new Search().Type<Button>()
-        .Not.HasAncestor("SettingsPanel")
-);
+// Button NOT inside the settings panel
+await Click(Type<Button>().Not.HasAncestor("SettingsPanel"));
 
-// Find slider that is NOT at max value
+// Slider that is NOT at max value
 var slider = await Find<Slider>(
-    new Search().Type<Slider>()
-        .Not.With<Slider>(s => s.value >= 1f)
+    Type<Slider>().Not.With<Slider>(s => s.value >= 1f)
 );
 ```
 
 ## Custom Predicates
 
-Use `With` for custom GameObject-level conditions:
-
 ```csharp
-// Custom condition on GameObject
-await Click(
-    new Search().Type<Button>()
-        .With(go => go.layer == LayerMask.NameToLayer("UI"))
-);
+// GameObject-level condition
+await Click(Type<Button>().Where(go => go.layer == LayerMask.NameToLayer("UI")));
 
-// Component predicate (typed)
-await Click(
-    new Search().Type<Button>()
-        .With<Button>(b => b.interactable)
-);
+// Typed component condition
+await Click(Type<Button>().With<Button>(b => b.interactable));
 ```
-
-## Availability Filtering
-
-By default, searches only find active and enabled elements. Use chainable methods to change this:
-
-```csharp
-// Include inactive GameObjects
-await Find<Button>(Name("HiddenButton").IncludeInactive());
-
-// Include disabled (interactable=false) components
-await Find<Button>(Name("DisabledButton").IncludeDisabled());
-
-// Include both
-await Find<Button>(Name("Button").IncludeInactive().IncludeDisabled());
-```
-
-See [[Availability Filtering]] for more details.
 
 ## Static Path Access
 
-`Search.Reflect()` creates a Search from a static path, allowing access to game state via reflection:
+`Search.Reflect()` resolves a dot-separated path to a live value via reflection instead of searching the scene:
 
 ```csharp
-// Access static values
-var health = Search.Reflect("Player.Instance.Health").FloatValue;
-var name = Search.Reflect("Player.Instance.Name").StringValue;
+var health = Search.Reflect("Player.Instance.Health").GetValue<float>();
+var maxHealth = Search.Reflect("Player.Instance.DamageController").Property("MaxHealth").GetValue<float>();
 
-// Navigate nested properties
-var maxHealth = Search.Reflect("Player.Instance.DamageController").Property("MaxHealth").FloatValue;
+Assert.IsTrue(Search.Reflect("GameManager.Instance.IsReady").GetValue<bool>());
 
-// Use with NUnit assertions
-Assert.IsTrue(Search.Reflect("GameManager.Instance.IsReady").BoolValue);
-Assert.Greater(Search.Reflect("Player.Instance.Score").Value, 0);
-
-// Iterate arrays
 foreach (var item in Search.Reflect("Inventory.Items"))
 {
-    var itemName = item.Property("Name").StringValue;
+    var itemName = item.Property("Name").GetValue<string>();
 }
 ```
 
-See [[Assertions]] for more details on static path assertions.
+See [[Reflection Access]], [[Indexers]] and [[Assertions]].
 
 ## Related Pages
 

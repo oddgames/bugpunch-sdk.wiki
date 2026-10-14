@@ -1,32 +1,33 @@
 # Assertions
 
-Use standard NUnit assertions with UITest's `Find`, `GetValue`, and `Search.Reflect()` to validate UI state and game values.
+Use standard NUnit assertions together with `Find`, `GetValue`, `Static()` and `Reflect()` to validate UI state and game values.
 
 All examples assume:
 ```csharp
-using static ODDGames.UIAutomation.ActionExecutor;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 ```
 
 ## UI Element Assertions
-
-Use `Find` with NUnit assertions to validate UI state:
 
 ### Element Existence
 
 ```csharp
 // Assert element exists
-var button = await Find<Button>(Name("SubmitButton"), required: false);
+var button = await Find<Button>(Name("SubmitButton"), throwIfMissing: false);
 Assert.IsNotNull(button, "Submit button should exist");
 
-// Assert element doesn't exist
-var spinner = await Find<Transform>(Name("LoadingSpinner"), required: false);
+// Assert element doesn't exist (short wait so the test doesn't stall)
+var spinner = await Find<Transform>(Name("LoadingSpinner"), throwIfMissing: false, seconds: 1);
 Assert.IsNull(spinner, "Loading spinner should not exist");
+
+// Or as a bool
+Assert.IsTrue(await Name("SubmitButton").Exists(2f));
 ```
 
 ### Text Content
 
 ```csharp
-// Using GetValue<string> for text
+// GetValue<string> reads TMP_Text, Text, TMP_InputField or InputField on the matched element
 var scoreText = await GetValue<string>(Name("ScoreLabel"));
 Assert.AreEqual("Score: 100", scoreText);
 
@@ -38,7 +39,7 @@ Assert.AreEqual("Welcome Back!", title.text);
 ### Toggle State
 
 ```csharp
-// Using GetValue<bool> for toggle state
+// GetValue<bool> reads Toggle.isOn
 var soundEnabled = await GetValue<bool>(Name("SoundToggle"));
 Assert.IsTrue(soundEnabled, "Sound should be enabled");
 
@@ -50,7 +51,7 @@ Assert.IsFalse(muteToggle.isOn, "Mute should be off");
 ### Slider Value
 
 ```csharp
-// Using GetValue<float> for slider value
+// GetValue<float> reads Slider.value or Scrollbar.value
 var volume = await GetValue<float>(Name("VolumeSlider"));
 Assert.AreEqual(0.75f, volume, 0.01f);
 
@@ -59,10 +60,33 @@ var progress = await Find<Slider>(Name("ProgressBar"));
 Assert.AreEqual(0.5f, progress.value, 0.1f);
 ```
 
+### Dropdowns
+
+```csharp
+// GetValue<int> reads the selected index (also Slider.value, or a text label holding an int)
+var selected = await GetValue<int>(Name("CategoryDropdown"));
+Assert.AreEqual(1, selected);
+
+// GetValue<string[]> reads the option labels
+var options = await GetValue<string[]>(Name("CategoryDropdown"));
+CollectionAssert.Contains(options, "Option 2");
+```
+
+### GetValue Types
+
+| `T` | Reads |
+|-----|-------|
+| `string` | `TMP_Text`, `Text`, `TMP_InputField`, `InputField` text |
+| `bool` | `Toggle.isOn` |
+| `float` | `Slider.value`, `Scrollbar.value` |
+| `int` | Slider value, dropdown index, or a text label parsed as int |
+| `string[]` | Dropdown option labels |
+
+The component must be on the matched element itself. `GetValue` throws `InvalidOperationException` if the element isn't found within `timeout` (default 10 s), lacks a suitable component, or `T` is unsupported.
+
 ### Interactable State
 
 ```csharp
-// Find and check interactable
 var submitBtn = await Find<Button>(Name("SubmitButton"));
 Assert.IsTrue(submitBtn.interactable, "Submit should be interactable");
 
@@ -70,171 +94,102 @@ var lockedBtn = await Find<Button>(Name("LockedFeature"));
 Assert.IsFalse(lockedBtn.interactable, "Locked feature should be disabled");
 ```
 
-## Static Path Assertions
+## Game State Assertions
 
-Access game state via reflection using `Search.Reflect()`. Supports dot-separated paths to static fields, properties, and nested members. Useful when tests don't have direct assembly references.
+Read game state by a dot-separated static path: the first segment is a type name, the rest are static or instance properties/fields (public or private). Useful when the test assembly can't reference game code. See [[Reflection Access]] for the full reference.
 
-### Search.Reflect()
+### Static()
 
-Create a Search object from a static path:
+`Static(path)` resolves the path once and wraps the value:
 
 ```csharp
-// Access static properties
-var health = Search.Reflect("PlayerManager.Instance.Health").FloatValue;
-var name = Search.Reflect("Player.Instance.Name").StringValue;
-var isReady = Search.Reflect("GameManager.Instance.IsReady").BoolValue;
+var health = Static("PlayerManager.Instance.Health").FloatValue;
+var name = Static("Player.Instance.Name").StringValue;
+var isReady = Static("GameManager.Instance.IsReady").BoolValue;
 
-// Navigate to nested properties
-var maxHealth = Search.Reflect("Player.Instance.DamageController").Property("MaxHealth").FloatValue;
+// Navigate further
+var maxHealth = Static("Player.Instance").Property("DamageController").GetValue<float>("MaxHealth");
 
-// Get typed values
-var score = Search.Reflect("GameManager.Instance").GetValue<int>("Score");
+// Typed sub-path
+var score = Static("GameManager.Instance").GetValue<int>("Score");
+```
+
+| Member | Description |
+|--------|-------------|
+| `Value` | Raw object |
+| `StringValue` | String, or `ToString()` of the value |
+| `BoolValue` | `true` only if the value is a `bool` true |
+| `IntValue` / `FloatValue` | Numeric conversion, `0` if not convertible |
+| `GameObject` | The value if it's a `GameObject`, or the component's GameObject |
+| `Property(name)` | Navigate to a member (dotted paths allowed) |
+| `GetValue<T>(subPath)` | Typed read of the value or a sub-path; `default` if missing |
+
+### GetValue<T>(path)
+
+Synchronous, typed read that throws `InvalidOperationException` if a value type resolves to null or can't be converted:
+
+```csharp
+int coins = GetValue<int>("GameManager.Instance.Coins");
+Assert.GreaterOrEqual(coins, 100);
 ```
 
 ### Using NUnit Assertions
 
-Use standard NUnit assertions with `.Value` to validate static path values:
-
 ```csharp
-// Verify instance exists
-Assert.IsNotNull(Search.Reflect("GameManager.Instance").Value);
+// Instance exists
+Assert.IsNotNull(Static("GameManager.Instance").Value);
 
-// Verify boolean is true
-Assert.IsTrue(Search.Reflect("GameManager.Instance.IsReady").BoolValue);
+// Boolean
+Assert.IsTrue(Static("GameManager.Instance.IsReady").BoolValue);
 
-// Verify specific value
-Assert.AreEqual(100, Search.Reflect("GameManager.Instance.Score").Value);
-
-// Verify string value
-Assert.AreEqual("TestPlayer", Search.Reflect("Player.Instance.Name").Value);
+// Specific value
+Assert.AreEqual(100, Static("GameManager.Instance.Score").IntValue);
+Assert.AreEqual("TestPlayer", Static("Player.Instance.Name").StringValue);
 
 // Comparisons
-Assert.Greater(Search.Reflect("Player.Instance.Score").Value, 0);
-Assert.Less(Search.Reflect("Game.TimeRemaining").Value, 60);
+Assert.Greater(Static("Player.Instance.Score").IntValue, 0);
+Assert.Less(Static("Game.TimeRemaining").FloatValue, 60f);
 ```
 
-### Value Properties
+### Iterating Collections
 
-| Property | Description | Example |
-|----------|-------------|---------|
-| `Value` | Get raw object value | `.Value` |
-| `StringValue` | Get string value | `.StringValue` |
-| `BoolValue` | Get boolean value | `.BoolValue` |
-| `IntValue` | Get integer value | `.IntValue` |
-| `FloatValue` | Get float value | `.FloatValue` |
-| `ArrayValue` | Get array as object[] | `.ArrayValue` |
-
-### Iterating Arrays
-
-Static paths that resolve to arrays can be iterated:
+A path that resolves to an array or list can be iterated:
 
 ```csharp
-// Iterate over items
-foreach (var item in Search.Reflect("Inventory.Items"))
+foreach (var item in Static("Inventory.Items"))
 {
-    var name = item.Property("Name").StringValue;
-    var count = item.Property("Count").IntValue;
+    var itemName = item.GetValue<string>("Name");
+    var count = item.GetValue<int>("Count");
+    Assert.Greater(count, 0, itemName);
 }
 ```
 
-## Wait Methods
+## Waiting Before Asserting
 
-Wait for conditions to become true with timeout.
-
-### WaitFor (Element Exists)
-
-Wait for an element to appear:
+Prefer waiting for state over asserting immediately after an action. See [[Wait and Find]] for every overload.
 
 ```csharp
-// Wait up to 10 seconds (default)
+// Element appears / disappears
 await WaitFor(Name("LoadingComplete"));
+await WaitForNot(Name("LoadingSpinner"), timeout: 5f);
 
-// Custom timeout
-var found = await WaitFor(Name("GameReady"), timeout: 30f);
-if (!found) Debug.Log("Timed out");
-```
-
-### WaitFor (Text Match)
-
-Wait for an element's text to match:
-
-```csharp
-// Wait for specific text
+// Text matches
 await WaitFor(Name("StatusLabel"), "Connected");
 
-// With timeout
-await WaitFor(Name("ScoreLabel"), "Score: 100", timeout: 5f);
+// Static path becomes truthy / equals a value
+await WaitFor("GameManager.Instance.IsReady");
+await WaitFor("GameManager.Instance.Score", 100, timeout: 60f);
+
+// Anything else, e.g. a toggle turning on
+var readyToggle = await Find<Toggle>(Name("ReadyToggle"));
+await WaitFor(() => readyToggle.isOn, seconds: 10, description: "ReadyToggle on");
 ```
 
-### WaitFor (Toggle State)
+All waits fail the test (throw `BugpunchTestFailureException`) on timeout.
 
-Wait for a toggle to reach a specific state:
+### Truthy Values
 
-```csharp
-// Wait for toggle to turn on
-await WaitFor(Name("ReadyToggle"), true);
-
-// Wait for toggle to turn off
-await WaitFor(Name("LoadingToggle"), false, timeout: 30f);
-```
-
-### WaitForNot (Element Gone)
-
-Wait for an element to disappear:
-
-```csharp
-// Wait for loading spinner to disappear
-await WaitForNot(Name("LoadingSpinner"));
-
-// With timeout
-await WaitForNot(Name("TutorialPopup"), timeout: 5f);
-```
-
-### WaitFor (Static Path Truthy)
-
-Wait for a static path to become truthy:
-
-```csharp
-// Wait for game manager to be ready
-await WaitFor(Search.Reflect("GameManager.Instance.IsReady"));
-
-// Wait for player to spawn
-await WaitFor(Search.Reflect("Player.Instance"), timeout: 30f);
-```
-
-### WaitFor<T> (Static Path Value)
-
-Wait for a static path to equal a specific value:
-
-```csharp
-// Wait for score to reach target
-await WaitFor(Search.Reflect("GameManager.Instance.Score"), 100, timeout: 60f);
-
-// Wait for health to reach value
-await WaitFor(Search.Reflect("Player.Instance.Health"), 100f, timeout: 10f);
-```
-
-## Path Resolution
-
-Static paths are resolved using reflection:
-
-1. The first part is the type name (e.g., `GameManager`)
-2. Subsequent parts are properties or fields (e.g., `Instance.Score`)
-3. Both public and private members are accessible
-4. Works across all loaded assemblies
-
-```csharp
-// Examples of valid paths:
-"GameManager.Instance"              // Static property
-"GameManager.Instance.Score"        // Instance property
-"Player.Instance.health"            // Private field (lowercase)
-"Application.isPlaying"             // Unity API
-"Screen.width"                      // Unity API
-```
-
-## Truthy Values
-
-The `WaitFor(path)` method checks for "truthy" values:
+`WaitFor(path)` waits for a "truthy" value:
 
 | Type | Truthy | Falsy |
 |------|--------|-------|
@@ -249,27 +204,24 @@ The `WaitFor(path)` method checks for "truthy" values:
 ### Post-Action Validation
 
 ```csharp
-await Click("AddToCart");
-var count = await GetValue<string>(Name("CartCount"));
-Assert.AreEqual("1", count);
+await Click(Name("AddToCart"));
+await WaitFor(Name("CartCount"), "1", timeout: 5f);
 ```
 
 ### Wait Then Assert
 
 ```csharp
 await WaitFor(Name("LoadingComplete"));
-var dashboard = await Find<Transform>(Name("Dashboard"), required: false);
-Assert.IsNotNull(dashboard, "Dashboard should be visible");
-var loginForm = await Find<Transform>(Name("LoginForm"), required: false);
-Assert.IsNull(loginForm, "Login form should be gone");
+Assert.IsTrue(await Name("Dashboard").Exists(1f), "Dashboard should be visible");
+Assert.IsFalse(await Name("LoginForm").Exists(0.5f), "Login form should be gone");
 ```
 
 ### Game State Validation
 
 ```csharp
-await Click("StartGame");
-await WaitFor(Search.Reflect("GameManager.Instance.IsPlaying"));
-Assert.Greater(Search.Reflect("Player.Instance.Health").Value, 0);
+await Click(Text("Start Game"));
+await WaitFor("GameManager.Instance.IsPlaying");
+Assert.Greater(Static("Player.Instance.Health").FloatValue, 0f);
 ```
 
 ### Form Validation
@@ -279,14 +231,14 @@ await TextInput(Adjacent("Email:"), "test@example.com");
 var submitBtn = await Find<Button>(Name("SubmitButton"));
 Assert.IsTrue(submitBtn.interactable, "Submit should be enabled after valid email");
 
-await Click("SubmitButton");
+await Click(Name("SubmitButton"));
 await WaitForNot(Name("SubmitButton"));
-var success = await Find<TMP_Text>(Text("Success"), required: false);
-Assert.IsNotNull(success, "Success message should appear");
+Assert.IsTrue(await Text("Success").Exists(5f), "Success message should appear");
 ```
 
 ## Related Pages
 
 - [[Wait and Find]]
+- [[Reflection Access]]
 - [[Test Actions]]
 - [[Search Queries]]

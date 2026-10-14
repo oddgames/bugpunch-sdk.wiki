@@ -4,49 +4,47 @@ Methods for controlling GameObjects during tests: disable/enable, freeze physics
 
 ## Overview
 
-All manipulation methods are **async** and wait up to 10 seconds (configurable) for elements to appear, consistent with other action methods. They return **restoration tokens** that can restore the original state:
+The manipulation methods are async instance methods on `Search`. They wait up to `searchTime` (default 10 s) for the target and return a **restoration token** that can put the original state back:
 
 ```csharp
-using static ODDGames.UIAutomation.ActionExecutor;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
-// Via Search (async - require await)
-await new Search().Name("Player").Freeze();
-await Search.Reflect("GameManager.Instance.player").NoClip();
+// By search (on-screen or off-screen GameObjects)
+await Name("Player").Freeze();
 
-// Via static helpers
-await Freeze(Name("Player"));
-await NoClip(Static("GameManager.Instance.player"));
+// By reflection path (the value must be a GameObject, Transform or Component)
+await Reflect("GameManager.Instance.player").NoClip();
 ```
+
+Unlike UI actions, these find off-screen objects too, so they work on any scene GameObject, not just visible UI.
 
 ## Methods
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `.Disable(searchTime)` | `UniTask<ActiveState>` | Deactivate a GameObject |
-| `.Enable(searchTime)` | `UniTask<ActiveState>` | Activate a GameObject (can find inactive) |
-| `.Freeze(includeChildren, searchTime)` | `UniTask<FreezeState>` | Zero velocity + set kinematic on Rigidbodies |
-| `.Teleport(Vector3, searchTime)` | `UniTask<PositionState>` | Move transform to world position |
-| `.NoClip(includeChildren, searchTime)` | `UniTask<ColliderState>` | Disable all colliders |
-| `.Clip(includeChildren, searchTime)` | `UniTask<ColliderState>` | Enable all colliders |
+| `.Disable(searchTime)` | `Task<Search.ActiveState>` | Deactivate a GameObject |
+| `.Enable(searchTime)` | `Task<Search.ActiveState>` | Activate a GameObject (finds inactive objects) |
+| `.Freeze(includeChildren, searchTime)` | `Task<Search.FreezeState>` | Zero velocity + make Rigidbodies kinematic |
+| `.Teleport(Vector3, searchTime)` | `Task<Search.PositionState>` | Move the transform to a world position |
+| `.NoClip(includeChildren, searchTime)` | `Task<Search.ColliderState>` | Disable all colliders |
+| `.Clip(includeChildren, searchTime)` | `Task<Search.ColliderState>` | Enable all colliders |
 
-All methods have a `searchTime` parameter (default 10 seconds) that controls how long to wait for the element to appear.
+`includeChildren` defaults to `true`; `searchTime` defaults to 10 seconds.
 
 ## Disable / Enable
 
-Control GameObject active state:
-
 ```csharp
 // Disable a GameObject
-await new Search().Name("TutorialPanel").Disable();
+await Name("TutorialPanel").Disable();
 
-// Enable an inactive GameObject (Enable() can find inactive objects)
-await new Search().Name("TutorialPanel").Enable();
+// Enable an inactive GameObject
+await Name("TutorialPanel").Enable();
 
-// Via Static path
-await Search.Reflect("GameManager.Instance.tutorialPanel").Disable();
+// Via reflection path
+await Reflect("GameManager.Instance.tutorialPanel").Disable();
 
-// Custom timeout (default is 10 seconds)
-await new Search().Name("TutorialPanel").Disable(searchTime: 5f);
+// Custom timeout
+await Name("TutorialPanel").Disable(searchTime: 5f);
 ```
 
 ## Freeze
@@ -54,138 +52,114 @@ await new Search().Name("TutorialPanel").Disable(searchTime: 5f);
 Stop physics simulation on Rigidbodies:
 
 ```csharp
-// Freeze a single object (includes children by default)
-await new Search().Name("AITruck").Freeze();
+// Freeze an object and its children
+await Name("AITruck").Freeze();
 
 // Freeze only the root object
-await new Search().Name("Player").Freeze(includeChildren: false);
+await Name("Player").Freeze(includeChildren: false);
 
-// Via Static path
-await Search.Reflect("GameManager.Instance.player").Freeze();
+// Via reflection path
+await Reflect("GameManager.Instance.player").Freeze();
 ```
 
-Freeze sets:
+Freeze sets, for `Rigidbody`:
 - `isKinematic = true`
 - `linearVelocity = Vector3.zero`
 - `angularVelocity = Vector3.zero`
 
-Works with both `Rigidbody` (3D) and `Rigidbody2D` (2D).
+and for `Rigidbody2D`, zero velocities and `bodyType = Kinematic`. `Restore()` puts back the original kinematic setting and velocities.
 
 ## Teleport
 
 Move a transform instantly to a world position:
 
 ```csharp
-// Teleport to position
-await new Search().Name("Player").Teleport(new Vector3(100, 0, 50));
+await Name("Player").Teleport(new Vector3(100, 0, 50));
 
-// Via Static path
-await Search.Reflect("GameManager.Instance.player").Teleport(Vector3.zero);
+// Via reflection path
+await Reflect("GameManager.Instance.player").Teleport(Vector3.zero);
 ```
 
-Children maintain their local positions relative to the parent.
+Only `transform.position` is set; children keep their local offsets.
 
 ## NoClip / Clip
 
-Toggle collider states for pass-through or collision:
+Toggle colliders for pass-through or collision:
 
 ```csharp
 // Disable all colliders (pass through objects)
-await new Search().Name("Player").NoClip();
+await Name("Player").NoClip();
 
-// Enable all colliders (restore collisions)
-await new Search().Name("Player").Clip();
+// Enable all colliders
+await Name("Player").Clip();
 
-// Only affect root object, not children
-await new Search().Name("Player").NoClip(includeChildren: false);
+// Only affect the root object, not children
+await Name("Player").NoClip(includeChildren: false);
 ```
 
 Works with both `Collider` (3D) and `Collider2D` (2D).
 
 ## Restoration Tokens
 
-All methods return state objects that capture the original state before modification.
+Every method returns a token that captured the original state before modifying it.
 
 ### Manual Restore
 
 ```csharp
-// Capture state
-var state = await new Search().Name("Player").NoClip();
+var state = await Name("Player").NoClip();
 
 // ... test code with colliders disabled ...
 
-// Restore original state
 state.Restore();
 ```
 
 ### Using Pattern (Auto-Restore)
 
-State tokens implement `IDisposable` for automatic restoration:
+Tokens implement `IDisposable`:
 
 ```csharp
-using (await new Search().Name("Player").NoClip())
+using (await Name("Player").NoClip())
 {
     // Colliders disabled here
     await Click(Name("Button"));
 }
-// Colliders automatically restored
+// Colliders restored
 ```
 
 ### Multiple States
 
-Stack multiple `using` blocks for complex setups:
-
 ```csharp
-using (await new Search().Name("AITruck").Freeze())
-using (await new Search().Name("Player").NoClip())
+var targetPosition = new Vector3(10, 0, 10);
+
+using (await Name("AITruck").Freeze())
+using (await Name("Player").NoClip())
 {
     // AI frozen, player has no collision
-    await Teleport(Name("Player"), targetPosition);
+    await Name("Player").Teleport(targetPosition);
 }
-// Both states restored
+// Both states restored (the teleport is not undone)
 ```
 
-### State Properties
+### Token Members
 
-| Property | Description |
-|----------|-------------|
-| `.Count` | Number of affected components |
-| `.Restore()` | Restore original state (idempotent) |
+| Member | Description |
+|--------|-------------|
+| `.Restore()` | Restore the original state (idempotent) |
+| `.Dispose()` | Same as `Restore()` |
+| `.Count` | Number of affected components (`ActiveState`, `FreezeState`, `ColliderState`) |
 
 ```csharp
-var state = await new Search().Name("Vehicle").Freeze();
+var state = await Name("Vehicle").Freeze();
 Debug.Log($"Froze {state.Count} rigidbodies");
 ```
 
 ## Static Helper Methods
 
-Static helper methods are available via `ActionExecutor`:
+`ActionExecutor` also has static wrappers — `Disable(search)`, `Enable(search)`, `Freeze(search)`, `Teleport(search, position)`, `NoClip(search)`, `Clip(search)` — that forward to the instance methods. Their `searchTime` defaults to `-1`, meaning `ActionExecutor.DefaultSearchTime`; pass it explicitly to wait longer or shorter:
 
 ```csharp
-using NUnit.Framework;
-using static ODDGames.UIAutomation.ActionExecutor;
-
-[TestFixture]
-public class GameObjectManipulationTests
-{
-    [Test]
-    public async Task TestGameObjectManipulation()
-    {
-        // Helper methods (all async)
-        await Disable(Name("TutorialPanel"));
-        await Enable(Name("TutorialPanel"));
-        await Freeze(Name("AITruck"));
-        await Teleport(Name("Player"), new Vector3(100, 0, 50));
-        await NoClip(Name("Player"));
-        await Clip(Name("Player"));
-
-        // They also return restoration tokens
-        using (await Freeze(Name("AITruck")))
-        {
-            // AI frozen
-        }
-    }
-}
+await Freeze(Name("AITruck"), searchTime: 10f);
+await Teleport(Name("Player"), new Vector3(100, 0, 50), searchTime: 10f);
 ```
 
 ## Common Patterns
@@ -194,18 +168,20 @@ public class GameObjectManipulationTests
 
 ```csharp
 // Disable tutorial UI without clicking through it
-await Disable(Name("TutorialPanel"));
+await Name("TutorialPanel").Disable();
 await Click(Name("StartGame"));
 ```
 
 ### Freeze AI During Setup
 
 ```csharp
-using (await Freeze(Name("EnemySpawner")))
+var spawnPoint = new Vector3(0, 0, 20);
+
+using (await Name("EnemySpawner").Freeze())
 {
-    // Position player without AI interference
-    await Teleport(Name("Player"), spawnPoint);
-    await WaitForSeconds(1);
+    // Position the player without AI interference
+    await Name("Player").Teleport(spawnPoint);
+    await Wait(1f);
 }
 // AI resumes
 ```
@@ -213,21 +189,21 @@ using (await Freeze(Name("EnemySpawner")))
 ### Pass Through Obstacles
 
 ```csharp
-using (await NoClip(Name("Player")))
+using (await Name("Player").NoClip())
 {
-    // Move through walls to reach test location
-    await Teleport(Name("Player"), new Vector3(500, 0, 500));
+    await Name("Player").Teleport(new Vector3(500, 0, 500));
 }
 // Collisions restored
 ```
 
-### Test Setup and Teardown
-
-Use `[Test] public async Task` with try/finally for cleanup:
+### Setup and Cleanup
 
 ```csharp
+using System.Threading.Tasks;
 using NUnit.Framework;
-using static ODDGames.UIAutomation.ActionExecutor;
+using UnityEngine;
+using ODDGames.BugpunchSdk;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
 [TestFixture]
 public class AITests
@@ -235,14 +211,14 @@ public class AITests
     [Test]
     public async Task TestWithFrozenAI()
     {
-        var frozenAI = await Freeze(Name("AIManager"));
+        var frozenAI = await Name("AIManager").Freeze();
         try
         {
             // ... test code ...
         }
         finally
         {
-            frozenAI?.Restore();
+            frozenAI.Restore();
         }
     }
 }
@@ -250,22 +226,18 @@ public class AITests
 
 ## Error Handling
 
-Methods throw `TimeoutException` if the target is not found within the search time:
+The methods throw `TimeoutException` if a search target isn't found within `searchTime`, and `InvalidOperationException` if a reflection path doesn't resolve to a GameObject, Transform or Component:
 
 ```csharp
-// Throws TimeoutException after 10s if "NonExistent" not found
-await new Search().Name("NonExistent").Disable();
-
-// Use shorter timeout for faster failure
-await new Search().Name("NonExistent").Disable(searchTime: 1f);
+// Shorter timeout for a faster failure
+await Name("NonExistent").Disable(searchTime: 1f);
 ```
 
-Methods return zero-count states if no applicable components exist:
+When the object exists but has nothing to act on, the token reports `Count = 0`:
 
 ```csharp
-// Returns FreezeState with Count = 0 if no Rigidbodies
-var state = await new Search().Name("StaticObject").Freeze();
-Debug.Log(state.Count); // 0
+var state = await Name("StaticObject").Freeze();
+Debug.Log(state.Count); // 0 if there are no Rigidbodies
 ```
 
 ## Related Pages

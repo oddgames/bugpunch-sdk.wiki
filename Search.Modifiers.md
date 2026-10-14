@@ -1,6 +1,6 @@
 # Search Modifiers
 
-Modify search behavior with predicates, negation, and availability filters.
+Modify search behavior with predicates, negation, OR, and availability options.
 
 ## Overview
 
@@ -9,60 +9,55 @@ Modifiers let you:
 - Filter by custom GameObject conditions
 - Negate conditions
 - Combine searches with OR logic
-- Include inactive or disabled elements
+- Include inactive or off-screen elements
 
 ## Predicate Filters
 
-### With<T>
+### With&lt;T&gt;
 
-Filter elements by a component property using a predicate.
+Filter by a component on the matched object. Objects without a `T` don't match.
 
 ```csharp
-// Find sliders with value > 0.5
 await Click(Type<Slider>().With<Slider>(s => s.value > 0.5f));
 
-// Find empty input fields
 await TextInput(
     Type<TMP_InputField>().With<TMP_InputField>(f => string.IsNullOrEmpty(f.text)),
     "new value"
 );
 
-// Find toggles that are on
 await Click(Type<Toggle>().With<Toggle>(t => t.isOn));
-
-// Find buttons that are interactable
-await Click(Type<Button>().With<Button>(b => b.interactable));
 ```
 
 ### Where
 
-Filter elements by a GameObject predicate.
+Filter by an arbitrary GameObject predicate.
 
 ```csharp
-// Find active GameObjects
-await Click(Name("Item*").Where(go => go.activeInHierarchy));
-
-// Find elements with specific tag
 await Click(Type<Button>().Where(go => go.CompareTag("Important")));
-
-// Find elements by layer
-await Click(Name("*").Where(go => go.layer == LayerMask.NameToLayer("UI")));
+await Click(Type<Button>().Where(go => go.layer == LayerMask.NameToLayer("UI")));
 ```
 
 ### Interactable
 
-Filter to only `Selectable` components that are currently interactable.
+Keep only objects with a `Selectable` (Button, Toggle, Slider, InputField, …) whose `interactable` is true. Objects with no `Selectable` are dropped.
 
 ```csharp
-// Find only interactable buttons
 await Click(Type<Button>().Interactable());
-
-// Find interactable sliders
 await ClickSlider(Type<Slider>().Interactable().First(), 0.5f);
 
-// This is equivalent to:
-await Click(Type<Button>().With<Button>(b => b.interactable && b.IsInteractable()));
+// Equivalent to:
+await Click(Type<Button>().With<Selectable>(s => s.interactable));
 ```
+
+This reads `Selectable.interactable` only; it does not consider a parent `CanvasGroup`.
+
+### Visible
+
+Keep only objects whose screen centre is on screen and that overlap their parent `ScrollRect` viewport (if any). See [[Search.Spatial]].
+
+### RequiresReceiver
+
+Keep only objects where an EventSystem raycast at their screen position hits a handler of the given interface types. See [[Search.Spatial]].
 
 ## Negation
 
@@ -71,154 +66,102 @@ await Click(Type<Button>().With<Button>(b => b.interactable && b.IsInteractable(
 Negate the next condition in the chain.
 
 ```csharp
-// Find buttons NOT inside "DisabledPanel"
 await Click(Type<Button>().Not.HasAncestor("DisabledPanel"));
-
-// Find items NOT in the top region
 await Click(Name("Item*").Not.InRegion(ScreenRegion.TopCenter));
-
-// Find elements NOT matching a name pattern
 await Click(Type<Button>().Not.Name("*Cancel*"));
 ```
 
-**Note:** `Not` only negates the immediately following condition:
+`Not` only negates the immediately following condition:
 
 ```csharp
-// NOT HasAncestor, but IS Interactable
+// NOT under "Disabled", but IS interactable
 await Click(Type<Button>().Not.HasAncestor("Disabled").Interactable());
 
-// To negate multiple conditions, chain multiple Not:
+// Negate several conditions with several Nots
 await Click(Type<Button>().Not.HasAncestor("Panel1").Not.HasAncestor("Panel2"));
 ```
+
+Put `Not` directly before the condition you mean. Ordering, selection (`Skip`/`Take`/`First`/`Last`) and `Include*` calls can't be negated — a `Not` in front of them carries over to the next condition instead.
 
 ## Combining Searches
 
 ### Or
 
-Combine two searches with OR logic.
+Match elements that satisfy either search.
 
 ```csharp
-// Find "OK" button OR "Confirm" button
 await Click(Name("OK").Or(Name("Confirm")));
-
-// Find elements matching either text
 await Click(Text("Yes").Or(Text("Accept")));
 
-// Complex OR combinations
 await Click(
     Type<Button>().HasAncestor("Panel1")
         .Or(Type<Button>().HasAncestor("Panel2"))
 );
 ```
 
-**Note:** For simple text/name alternatives, use the `|` pattern syntax instead:
+`Or` returns a new search. `Include*` options are kept if either side set them; ordering/`Skip`/`Take` come from the left-hand search. Chain any further conditions after `Or(...)` — they apply to the combined result.
+
+For simple alternatives, the `|` pattern syntax is shorter:
 
 ```csharp
-// Simpler alternative using | pattern
 await Click(Text("OK|Confirm|Yes"));
 await Click(Name("Button*|Btn*"));
 ```
 
-## Availability Filters
+## Availability Options
 
 ### IncludeInactive
 
-Include GameObjects that are inactive (`gameObject.activeSelf == false`).
+Also search GameObjects that are not active in the hierarchy.
 
 ```csharp
-// Find panel even if it's inactive
 var panel = await Find<RectTransform>(Name("HiddenPanel").IncludeInactive());
-
-// Find all items including inactive ones
 var allItems = await FindAll<RectTransform>(Name("Item*").IncludeInactive());
 ```
 
-By default, searches only return active GameObjects.
+### IncludeOffScreen
 
-### IncludeDisabled
-
-Include `Selectable` components that are disabled (`interactable == false`).
+Also return objects whose screen bounds are empty or entirely off screen — including objects with no `RectTransform`, enabled `Renderer` or enabled `Collider` (managers, cameras, empty parents).
 
 ```csharp
-// Find button even if it's not interactable
-var button = await Find<Button>(Name("SubmitButton").IncludeDisabled());
-
-// Find all sliders including disabled ones
-var sliders = await FindAll<Slider>(Type<Slider>().IncludeDisabled());
+var manager = await Find<Transform>(Name("GameManager").IncludeOffScreen());
 ```
 
-By default, searches only return enabled/interactable Selectables.
-
-### Combining Availability Filters
-
-```csharp
-// Find everything - active or not, enabled or not
-var all = await FindAll<Button>(
-    Type<Button>()
-        .IncludeInactive()
-        .IncludeDisabled()
-);
-```
+Non-interactable elements need no opt-in — searches already return them. Use `.Interactable()` to require interactable elements, or `With<Selectable>(s => !s.interactable)` to find disabled ones. See [[Availability Filtering]].
 
 ## Examples
 
 ### Form Validation
 
 ```csharp
-// Find the first empty required field
+// First empty field (top-to-bottom)
 var emptyField = await Find<TMP_InputField>(
     Type<TMP_InputField>()
         .With<TMP_InputField>(f => string.IsNullOrEmpty(f.text))
         .First()
 );
 
-// Find submit button only when it's interactable
-await Click(Name("Submit").Interactable());
-```
-
-### Conditional UI
-
-```csharp
-// Click any visible confirmation button
-await Click(
-    Text("OK|Confirm|Yes|Accept")
-        .Visible()
-        .Interactable()
-        .First()
-);
-
-// Find settings that aren't in the "Advanced" section
-await Click(
-    Type<Toggle>()
-        .Not.HasAncestor("AdvancedSettings")
-        .First()
-);
+// Wait for Submit to become clickable, then click
+await WaitFor(Name("Submit").Interactable(), 10f);
+await Click(Name("Submit"));
 ```
 
 ### Testing Disabled States
 
 ```csharp
-// Verify button exists but is disabled
-var button = await Find<Button>(Name("SubmitButton").IncludeDisabled());
+var button = await Find<Button>(Name("SubmitButton"));
 Assert.IsFalse(button.interactable, "Submit should be disabled when form is empty");
 
-// Find and check all disabled buttons
-var disabledButtons = await FindAll<Button>(
-    Type<Button>()
-        .IncludeDisabled()
-        .With<Button>(b => !b.interactable)
-);
+var disabledButtons = await FindAll<Button>(Type<Button>().With<Button>(b => !b.interactable));
 ```
 
-### Finding Hidden Panels
+### Hidden Panels
 
 ```csharp
-// Find inactive panels for later activation
 var hiddenPanels = await FindAll<RectTransform>(
     Name("*Panel").IncludeInactive().Where(go => !go.activeSelf)
 );
 
-// Activate a hidden panel
 var panel = await Find<RectTransform>(Name("SettingsPanel").IncludeInactive());
 panel.gameObject.SetActive(true);
 ```
@@ -226,7 +169,6 @@ panel.gameObject.SetActive(true);
 ### Complex Filters
 
 ```csharp
-// Find sliders in settings with value below 50%, not in disabled section
 var lowSliders = await FindAll<Slider>(
     Type<Slider>()
         .HasAncestor("Settings")
@@ -235,15 +177,13 @@ var lowSliders = await FindAll<Slider>(
         .Interactable()
 );
 
-// Find any clickable element that's not a close/cancel button
-await Click(
+// Random clickable button that isn't close/cancel (reproducible with SetRandomSeed)
+await RandomClick(
     Type<Button>()
         .Interactable()
         .Not.Name("*Close*")
         .Not.Name("*Cancel*")
-        .Not.Text("X")
-        .Randomize()
-        .First()
+        .Not.HasDescendant(Text("X"))
 );
 ```
 

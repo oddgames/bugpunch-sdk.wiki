@@ -5,156 +5,153 @@ Methods for dragging elements, scrolling, and drag-and-drop operations.
 ## Setup
 
 ```csharp
-using static ODDGames.UIAutomation.ActionExecutor;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 ```
 
 ## Hold Before Drag
 
-By default, drag operations hold at the start position for 0.5 seconds before moving. This simulates realistic drag behavior and works with UI elements that require a hold-to-initiate-drag. You can customize this with the `holdTime` parameter:
+Every drag presses, holds at the start position for `holdTime` seconds (default **0.05 s**), then moves to the end position over `duration` seconds (default **0.15 s**). Raise `holdTime` for elements that need a long-press to start dragging:
 
 ```csharp
-// Default behavior: 0.5s hold, then 1s drag
-await Drag("DraggableItem", new Vector2(200, 0));
+// Default: 0.05s hold, 0.15s drag
+await Drag(Name("DraggableItem"), new Vector2(200, 0));
 
-// Skip hold for immediate drag
-await Drag("Slider", new Vector2(100, 0), holdTime: 0f);
+// No hold
+await Drag(Name("Handle"), new Vector2(100, 0), holdTime: 0f);
 
-// Longer hold for elements requiring it
-await Drag("LongPressItem", new Vector2(100, 0), holdTime: 1.0f);
+// Long-press-to-drag elements
+await Drag(Name("LongPressItem"), new Vector2(100, 0), holdTime: 1.0f);
 ```
 
 ## Drag
 
-Drag an element by a vector offset:
+Drag an element by a pixel offset:
 
 ```csharp
 // Drag element 200 pixels to the right
-await Drag("DraggableItem", new Vector2(200, 0));
+await Drag(Name("DraggableItem"), new Vector2(200, 0));
 
 // Drag element down
 await Drag(Name("ScrollContent"), new Vector2(0, -100));
 
-// Custom duration and hold time
-await Drag("Slider", new Vector2(100, 0), duration: 1.0f, holdTime: 0.5f);
+// Slower drag with the right mouse button
+await Drag(Name("CameraPad"), new Vector2(100, 0), duration: 1.0f, button: PointerButton.Right);
 ```
 
 ### Drag Overloads
 
 ```csharp
-// On specific element
-await Drag(Search search, Vector2 direction, float duration = 1.0f, float holdTime = 0.5f);
+// From an element's centre
+await Drag(Search search, Vector2 direction, float duration = 0.15f, float searchTime = -1f, int index = 0, float holdTime = 0.05f, PointerButton button = PointerButton.Left);
 
-// At screen center
-await Drag(Vector2 direction, float duration = 1.0f);
+// From the screen centre
+await Drag(Vector2 direction, float duration = 0.15f, float holdTime = 0.05f, bool requireReceivers = false);
 
-// At specific screen position (percentages 0-1)
-await DragAt(float xPercent, float yPercent, Vector2 direction, float duration = 1.0f);
-```
-
-## DragAt
-
-Drag from a specific screen position:
-
-```csharp
-// Drag from center of screen
-await DragAt(0.5f, 0.5f, new Vector2(100, 0), duration: 1.0f);
-
-// Drag from top-left quadrant
-await DragAt(0.25f, 0.75f, new Vector2(0, -200), duration: 1.0f);
+// Between two pixel positions
+await DragFromTo(Vector2 startPosition, Vector2 endPosition, float duration = 0.15f, float holdTime = 0.05f, PointerButton button = PointerButton.Left, bool requireReceivers = false);
 ```
 
 ## DragTo
 
-Drag one element to another:
+Drag one element onto another:
 
 ```csharp
 // Drag item to drop zone
-await DragTo("InventoryItem", "EquipmentSlot");
+await DragTo(Name("InventoryItem"), Name("EquipmentSlot"));
 
-// With search and custom timing
+// Custom timing
 await DragTo(
     Name("DraggableCard"),
     Name("DiscardPile"),
     duration: 1.0f,
     holdTime: 0.5f
 );
-
-// Skip hold for faster drag
-await DragTo("QuickItem", "Target", holdTime: 0f);
 ```
 
 ## DragFromTo
 
-Drag between screen positions:
+Drag between screen positions in pixels:
 
 ```csharp
-// Drag from one position to another
-await DragFromTo(
-    new Vector2(100, 300),
-    new Vector2(400, 300),
-    duration: 1.0f
-);
+await DragFromTo(new Vector2(100, 300), new Vector2(400, 300));
 
-// With custom hold time
+// With custom timing
 await DragFromTo(
     new Vector2(100, 300),
     new Vector2(400, 300),
     duration: 1.0f,
     holdTime: 0.5f
 );
+
+// From a normalized position: convert to pixels first
+var start = new Vector2(Screen.width * 0.25f, Screen.height * 0.75f);
+await DragFromTo(start, start + new Vector2(0, -200));
 ```
 
-## DragSlider
-
-Drag a slider between positions:
+## Sliders and Scrollbars
 
 ```csharp
-// Drag slider from 25% to 75%
-await DragSlider("VolumeSlider", 0.25f, 0.75f);
+// Drag a slider handle from 25% to 75%
+await DragSlider(Name("VolumeSlider"), 0.25f, 0.75f);
 
-// Drag from current position to max
-await DragSlider(Name("ProgressSlider"), 0f, 1f);
+// Slower drag
+await DragSlider(Name("ProgressSlider"), 0f, 1f, duration: 1.0f);
 
-// With custom timing
-await DragSlider("Slider", 0f, 1f, duration: 1.0f, holdTime: 0f);
+// Click the slider track at a value
+await SetSlider(Name("VolumeSlider"), 0.5f);
+
+// Click a scrollbar at a value
+await SetScrollbar(Name("ListScrollbar"), 1f);
 ```
+
+All values are normalized (0-1); values outside that range throw.
 
 ## Scroll
 
-Scroll wheel input on an element:
+Mouse-wheel scroll over an element:
 
 ```csharp
-// Scroll down (on element)
-await Scroll("ScrollView", delta: -120);
+// Positive delta scrolls up, negative scrolls down
+await Scroll(Name("ScrollView"), -120f);
+await Scroll(Name("ContentList"), 120f);
 
-// Scroll up
-await Scroll("ContentList", delta: 120);
+// Directional scroll: "up", "down", "left", "right" with a 0-1 amount
+await Scroll(Name("ScrollView"), "down", 0.5f);
 
-// At screen center
-await Scroll(delta: -120);
-
-// At screen position
-await ScrollAt(0.5f, 0.5f, delta: -120);
+// At a pixel position
+await ScrollAt(new Vector2(Screen.width / 2f, Screen.height / 2f), -120f);
 ```
+
+## ScrollTo
+
+Drag a `ScrollRect` until a target element is visible inside its viewport. Direction (horizontal, vertical or both) is detected from where the target sits relative to the viewport:
+
+```csharp
+// Scroll an inventory list until the item is visible; returns the target GameObject
+var item = await ScrollTo(Name("InventoryList"), Name("RareItem"), searchTime: 5f);
+
+// Scroll to an item and click it
+await ScrollToAndClick(Name("SettingsList"), Text("Advanced"));
+```
+
+`maxScrollAttempts` (default 20) limits how many drags are tried; `throwIfMissing: false` returns `null` / `false` instead of failing.
 
 ## Swipe
 
-Quick swipe gesture:
+Quick one-finger swipe (see [[Gesture Input]] for multi-touch):
 
 ```csharp
-// Swipe directions
-await Swipe("Card", SwipeDirection.Left);
-await Swipe("Card", SwipeDirection.Right);
-await Swipe("Page", SwipeDirection.Up);
-await Swipe("Page", SwipeDirection.Down);
+// Swipe on an element
+await Swipe(Name("Card"), SwipeDirection.Left);
+await Swipe(Name("Page"), SwipeDirection.Up);
 
-// With custom distance (percentage of screen)
-await Swipe("Gallery", SwipeDirection.Left, distance: 0.5f);
+// Custom distance (fraction of the screen)
+await Swipe(Name("Gallery"), SwipeDirection.Left, distance: 0.5f);
 
 // At screen center
 await Swipe(SwipeDirection.Left, distance: 0.3f);
 
-// At specific position
+// At a normalized position
 await SwipeAt(0.5f, 0.5f, SwipeDirection.Down);
 ```
 
@@ -163,97 +160,80 @@ await SwipeAt(0.5f, 0.5f, SwipeDirection.Down);
 ### Drag and Drop Inventory
 
 ```csharp
-// Drag item from inventory to equipment slot
-await DragTo("Sword", "WeaponSlot");
-
-// Drag item to trash
-await DragTo("UselessItem", "TrashCan");
+await DragTo(Name("Sword"), Name("WeaponSlot"));
+await DragTo(Name("UselessItem"), Name("TrashCan"));
 ```
 
 ### Scrolling Through Content
 
 ```csharp
-// Scroll down through a list
-await Scroll("ItemList", delta: -200);
-await Wait(0.5f);  // Wait for scroll to settle
-await Scroll("ItemList", delta: -200);
+await Scroll(Name("ItemList"), -200f);
+await Wait(0.5f);  // let inertia settle
+await Scroll(Name("ItemList"), -200f);
 ```
 
 ### Card Swiping
 
 ```csharp
-// Swipe through cards
-await Swipe("ProfileCard", SwipeDirection.Right);  // Like
-await Swipe("ProfileCard", SwipeDirection.Left);   // Pass
+await Swipe(Name("ProfileCard"), SwipeDirection.Right);  // Like
+await Swipe(Name("ProfileCard"), SwipeDirection.Left);   // Pass
 ```
 
 ### Slider Adjustment
 
 ```csharp
-// Fine-tune a slider
-await ClickSlider("Volume", 0.5f);  // Click to approximate position
-await DragSlider("Volume", 0.5f, 0.75f);  // Fine-tune with drag
+await ClickSlider(Name("Volume"), 0.5f);         // jump to roughly half
+await DragSlider(Name("Volume"), 0.5f, 0.75f);   // then drag to 75%
 ```
 
 ### Reordering List Items
 
 ```csharp
-// Drag item up in the list
-await Drag("ListItem_3", new Vector2(0, -100));
-```
-
-### Position-Based Dragging
-
-```csharp
-// Drag from center without targeting element
-await DragAt(0.5f, 0.5f, new Vector2(200, 0));
-
-// Drag between arbitrary positions
-await DragFromTo(new Vector2(100, 400), new Vector2(500, 400));
+await Drag(Name("ListItem_3"), new Vector2(0, 100));
 ```
 
 ## Parameters Reference
 
 ### Drag
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `search` | Search/string | Element to drag |
-| `delta` | Vector2 | Drag offset in pixels |
-| `duration` | float | Drag duration in seconds (default: 1.0) |
-| `holdTime` | float | Time to hold at start before dragging (default: 0.5) |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `search` | Search | required | Element to drag |
+| `direction` | Vector2 | required | Drag offset in pixels |
+| `duration` | float | 0.15 | Seconds spent moving |
+| `searchTime` | float | -1 (`DefaultSearchTime`) | Seconds to wait for the element |
+| `index` | int | 0 | Which match to drag |
+| `holdTime` | float | 0.05 | Seconds held before moving |
+| `button` | PointerButton | Left | Mouse button |
 
 ### DragTo
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `source` | Search/string | Element to drag |
-| `target` | Search/string | Drop destination |
-| `duration` | float | Drag duration in seconds (default: 1.0) |
-| `holdTime` | float | Time to hold at start before dragging (default: 0.5) |
-
-### DragFromTo
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `startPos` | Vector2 | Start screen position |
-| `endPos` | Vector2 | End screen position |
-| `duration` | float | Drag duration in seconds (default: 1.0) |
-| `holdTime` | float | Time to hold at start before dragging (default: 0.5) |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `fromSearch` | Search | required | Element to drag |
+| `toSearch` | Search | required | Drop destination |
+| `duration` | float | 0.15 | Seconds spent moving |
+| `searchTime` | float | -1 | Seconds to wait for each element |
+| `holdTime` | float | 0.05 | Seconds held before moving |
+| `button` | PointerButton | Left | Mouse button |
 
 ### DragSlider
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `search` | Search/string | Slider element |
-| `fromValue` | float | Starting value (0-1) |
-| `toValue` | float | Target value (0-1) |
-| `duration` | float | Drag duration in seconds (default: 1.0) |
-| `holdTime` | float | Time to hold at start before dragging (default: 0.5) |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `search` | Search | required | Slider element |
+| `fromValue` | float | required | Start value (0-1) |
+| `toValue` | float | required | End value (0-1) |
+| `duration` | float | 0.15 | Seconds spent moving |
+| `searchTime` | float | -1 | Seconds to wait for the slider |
+| `holdTime` | float | 0.05 | Seconds held before moving |
 
 ### Swipe
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `search` | Search/string | Element to swipe |
-| `direction` | SwipeDirection | Left, Right, Up, Down |
-| `distance` | float | Swipe distance as screen percentage (default: 0.2) |
-| `duration` | float | Swipe duration in seconds (default: 1.0) |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `search` | Search | required | Element to swipe on |
+| `direction` | SwipeDirection | required | Left, Right, Up, Down |
+| `distance` | float | 0.2 | Swipe distance as a fraction of the screen |
+| `duration` | float | 0.15 | Swipe duration in seconds |
+| `throwIfMissing` | bool | true | Fail when the element isn't found |
+| `searchTime` | float | 10 | Seconds to wait for the element |
 
 ## Related Pages
 

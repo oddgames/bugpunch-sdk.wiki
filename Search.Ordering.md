@@ -1,178 +1,129 @@
 # Search Ordering & Selection
 
-Control the order of results and select specific elements from the matches.
+Control the order of results and pick specific elements from the matches.
 
 ## Overview
 
-When a search matches multiple elements, ordering and selection methods let you:
-- Get the first or last match by screen position
-- Skip or take a specific number of results
-- Sort results by component values or screen position
-- Randomize the order for exploratory testing
+When a search matches several elements, ordering and selection methods let you:
+- Take the first or last match by screen position
+- Skip or take a number of results
+- Sort by component values, name, instance ID, or screen position
+
+## How Post-Processing Runs
+
+Matching happens first; then, regardless of the order you chain them in:
+
+1. **Ordering** — the last `OrderBy…` / `Randomize` / `Near` call wins.
+2. **Skip(n)**
+3. **Take(n) / First() / Last()** — these share one count, so the last of them wins.
+4. **Navigation** — `GetParent()` / `GetChild(i)` / `GetSibling(n)` (see [[Search.Hierarchy]]).
+
+With no post-processing at all, results come back closest-first (UI by canvas sorting order, 3D by camera distance). As soon as you add any of the methods on this page, that default is dropped — so pair `Skip`/`Take` with an explicit ordering such as `OrderByPosition()` when the order matters.
 
 ## Selection Methods
 
-### First
+### First / Last
 
-Get the first matching element by screen position (top-to-bottom, left-to-right).
+The first or last match. If no ordering has been set, they order by screen position: top-to-bottom, then left-to-right.
 
 ```csharp
-// Click the first button on screen
-await Click(Type<Button>().First());
+await Click(Type<Button>().First());      // top-left-most
+await Click(Type<Button>().Last());       // bottom-right-most
 
-// Get the first visible item
 var first = await Find<RectTransform>(Name("Item*").Visible().First());
-```
-
-### Last
-
-Get the last matching element by screen position.
-
-```csharp
-// Click the last button (bottom-right most)
-await Click(Type<Button>().Last());
-
-// Get the last item in a list
-var last = await Find<RectTransform>(Name("ListItem*").Last());
 ```
 
 ### Skip
 
-Skip the first N matching elements.
+Skip the first N results.
 
 ```csharp
-// Skip first 2 buttons, click the third
-await Click(Type<Button>().Skip(2).First());
+// Third button from the top
+await Click(Type<Button>().OrderByPosition().Skip(2).First());
 
-// Get items starting from the 5th
-var items = await FindAll<RectTransform>(Name("Item*").Skip(4));
+// Everything from the 5th item on
+var items = await FindAll<RectTransform>(Name("Item*").OrderByPosition().Skip(4));
 ```
 
 ### Take
 
-Take only the first N matching elements.
+Keep only the first N results.
 
 ```csharp
-// Get first 3 buttons
-var topThree = await FindAll<Button>(Type<Button>().Take(3));
-
-// Click one of the first 5 items randomly
-await Click(Name("Item*").Take(5).Randomize().First());
+var topThree = await FindAll<Button>(Type<Button>().OrderByPosition().Take(3));
 ```
 
 ### Skip + Take (Pagination)
 
-Combine for pagination-like behavior.
+```csharp
+// Items 10-19
+var page2 = await FindAll<RectTransform>(Name("Item*").OrderByPosition().Skip(10).Take(10));
+```
+
+Actions that act on one element also take an `index`, which is often simpler:
 
 ```csharp
-// Get items 10-19 (page 2 of 10-item pages)
-var page2 = await FindAll<RectTransform>(Name("Item*").Skip(10).Take(10));
-
-// Get the 5th element specifically
-var fifth = await Find<RectTransform>(Name("Item*").Skip(4).First());
+await Click(Type<Button>().OrderByPosition(), index: 2);
 ```
 
 ## Ordering Methods
 
 ### OrderByPosition
 
-Sort elements by their screen position (top-to-bottom, left-to-right).
+Screen position: top-to-bottom, then left-to-right.
 
 ```csharp
-// Get all buttons sorted by screen position
 var buttons = await FindAll<Button>(Type<Button>().OrderByPosition());
-
-// This is the default ordering for First()/Last()
 ```
 
-### OrderBy<T>
+### OrderBy&lt;T&gt; / OrderByDescending&lt;T&gt;
 
-Sort elements by a component property value (ascending).
+Sort by a `float` computed from component `T`. Elements without a `T` go last.
 
 ```csharp
-// Get sliders sorted by their current value
-var sliders = await FindAll<Slider>(
-    Type<Slider>().OrderBy<Slider>(s => s.value)
-);
+var sliders = await FindAll<Slider>(Type<Slider>().OrderBy<Slider>(s => s.value));
 
-// Get items sorted by their sibling index
 var items = await FindAll<RectTransform>(
     Name("Item*").OrderBy<RectTransform>(r => r.GetSiblingIndex())
 );
-```
 
-### OrderByDescending<T>
-
-Sort elements by a component property value (descending).
-
-```csharp
-// Get sliders sorted by value, highest first
-var sliders = await FindAll<Slider>(
-    Type<Slider>().OrderByDescending<Slider>(s => s.value)
-);
-
-// Get largest elements first
-var items = await FindAll<RectTransform>(
+var largest = await FindAll<RectTransform>(
     Name("*Panel").OrderByDescending<RectTransform>(r => r.rect.width * r.rect.height)
 );
 ```
 
-### OrderByName
+### OrderByName / OrderByNameDescending
 
-Sort elements alphabetically by their GameObject name (ascending).
+Sort by GameObject name (ordinal, case-sensitive).
 
 ```csharp
-// Get buttons sorted alphabetically by name
 var buttons = await FindAll<Button>(Type<Button>().OrderByName());
-
-// Combined with First to get the alphabetically-first button
-var first = await Find<Button>(Type<Button>().OrderByName().First());
+var alphaFirst = await Find<Button>(Type<Button>().OrderByName().First());
+var reversed = await FindAll<Button>(Type<Button>().OrderByNameDescending());
 ```
 
-### OrderByNameDescending
+### OrderByInstanceId / OrderByInstanceIdDescending
 
-Sort elements alphabetically by their GameObject name (descending).
-
-```csharp
-// Get buttons sorted reverse-alphabetically by name
-var buttons = await FindAll<Button>(Type<Button>().OrderByNameDescending());
-```
-
-### OrderByInstanceId
-
-Sort elements by their Unity instance ID (ascending). Useful for deterministic ordering.
+Sort by Unity instance ID — deterministic within a session.
 
 ```csharp
-// Get items in deterministic instance ID order
 var items = await FindAll<Transform>(Name("Item*").OrderByInstanceId());
-```
-
-### OrderByInstanceIdDescending
-
-Sort elements by their Unity instance ID (descending).
-
-```csharp
-// Get items in reverse instance ID order
-var items = await FindAll<Transform>(Name("Item*").OrderByInstanceIdDescending());
+var itemsDesc = await FindAll<Transform>(Name("Item*").OrderByInstanceIdDescending());
 ```
 
 ### Randomize
 
-Randomize the order of matching elements.
+Shuffle the results using `UnityEngine.Random` (seed it with `UnityEngine.Random.InitState`; `SetRandomSeed` does not affect it).
 
 ```csharp
-// Click a random button
-await Click(Type<Button>().Randomize().First());
-
-// Get items in random order
 var randomItems = await FindAll<RectTransform>(Name("Item*").Randomize());
 ```
 
-Use with `SetRandomSeed()` for reproducible random behavior:
+`Find`/`FindAll` wait for the same results on three consecutive frames, and `Randomize` reshuffles every frame, so a randomized search with many matches can fail to settle and time out. To click a random element, prefer `RandomClick`, which picks once and is reproducible with `SetRandomSeed`:
 
 ```csharp
-SetRandomSeed(12345);
-await Click(Type<Button>().Randomize().First()); // Same button every time with this seed
+SetRandomSeed(42);
+await RandomClick(Type<Button>().Interactable());
 ```
 
 ## Examples
@@ -180,95 +131,36 @@ await Click(Type<Button>().Randomize().First()); // Same button every time with 
 ### Testing Lists
 
 ```csharp
-// Click items in order from top to bottom
-var items = await FindAll<RectTransform>(Name("ListItem*").OrderByPosition());
-foreach (var item in items)
+// Click each list item in screen order
+var count = (await FindAll<RectTransform>(Name("ListItem*"))).Count();
+for (int i = 0; i < count; i++)
 {
-    await Click(item);
+    await Click(Name("ListItem*").OrderByPosition(), index: i);
     await Wait(0.5f);
-}
-
-// Click every other item
-var allItems = await FindAll<RectTransform>(Name("Item*"));
-for (int i = 0; i < allItems.Count; i += 2)
-{
-    await Click(allItems[i]);
 }
 ```
 
 ### Finding Extremes
 
 ```csharp
-// Find the slider with highest value
 var maxSlider = await Find<Slider>(
     Type<Slider>().OrderByDescending<Slider>(s => s.value).First()
 );
 
-// Find the widest panel
 var widest = await Find<RectTransform>(
     Name("*Panel").OrderByDescending<RectTransform>(r => r.rect.width).First()
 );
 ```
 
-### Random Exploration
-
-```csharp
-// Click 10 random buttons
-for (int i = 0; i < 10; i++)
-{
-    await Click(Type<Button>().Interactable().Randomize().First());
-    await Wait(0.5f);
-}
-
-// Deterministic random for reproducible tests
-SetRandomSeed(42);
-await Click(Type<Button>().Randomize().First()); // Always clicks same button
-```
-
-### Selecting Specific Items
-
-```csharp
-// Click the 3rd button
-await Click(Type<Button>().Skip(2).First());
-
-// Click the second-to-last item
-await Click(Name("Item*").OrderByPosition().Skip(-2).First()); // Negative not supported, use:
-var items = await FindAll<RectTransform>(Name("Item*"));
-await Click(items[items.Count - 2]);
-```
-
 ### Combining with Regions
 
 ```csharp
-// Click first button in top half of screen
-await Click(
-    Type<Button>()
-        .InRegion(0f, 0.5f, 1f, 1f)
-        .First()
-);
+// First button in the top half of the screen
+await Click(Type<Button>().InRegion(0f, 0.5f, 1f, 1f).First());
 
-// Get last 3 visible items
-var lastThree = await FindAll<RectTransform>(
-    Name("Item*")
-        .Visible()
-        .OrderByPosition()
-        .Take(3)
-);
-```
-
-## Chaining Order
-
-The order of chaining matters:
-
-```csharp
-// Filter first, then order, then select
-await Click(
-    Type<Button>()           // 1. Find all buttons
-        .Interactable()      // 2. Filter to interactable ones
-        .InRegion(ScreenRegion.Center)  // 3. Filter to center region
-        .OrderByPosition()   // 4. Sort by position
-        .Skip(1)             // 5. Skip first
-        .First()             // 6. Take the next one
+// First three visible items
+var firstThree = await FindAll<RectTransform>(
+    Name("Item*").Visible().OrderByPosition().Take(3)
 );
 ```
 

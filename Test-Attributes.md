@@ -1,219 +1,126 @@
 # Test Attributes
 
-Metadata attributes for organizing and documenting tests.
+Bugpunch tests are standard NUnit tests, so you organise and annotate them with NUnit's own attributes. The SDK adds one attribute of its own, `[BugpunchTestReset]`, for resetting game state between automated runs.
 
-## UITestAttribute
+> Earlier versions documented a `[UITest(Feature, Story, Severity, …)]` attribute and a `TestSeverity` enum. Neither ships in the current package; use the NUnit equivalents below.
 
-Optional attribute for adding metadata to test classes:
+## NUnit Metadata
+
+| Need | NUnit attribute |
+|------|-----------------|
+| Feature area / filtering | `[Category("Authentication")]` |
+| Description of what is validated | `[Description("Valid credentials reach the main menu")]` |
+| Arbitrary key/value metadata (story, owner, severity) | `[Property("Story", "User can log in")]` |
+| Maximum duration | `[Timeout(180000)]` (milliseconds) |
+| Run order within a fixture | `[Order(1)]` |
+| Skip a test | `[Ignore("Reason")]` |
+
+`UnityEngine` also defines a `PropertyAttribute`, so in a file that imports both namespaces add an alias for NUnit's:
 
 ```csharp
+using System.Threading.Tasks;
 using NUnit.Framework;
-using ODDGames.UIAutomation;
-using static ODDGames.UIAutomation.ActionExecutor;
+using UnityEngine;
+using Property = NUnit.Framework.PropertyAttribute;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
 [TestFixture]
-[UITest(
-    Feature = "Authentication",
-    Story = "User can log in",
-    Scenario = 1,
-    Severity = TestSeverity.Critical
-)]
-public class LoginTest { }
-```
-
-## Properties
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `Feature` | string | High-level feature area (e.g., "Authentication", "Shopping Cart") |
-| `Story` | string | User story being tested (e.g., "User can log in") |
-| `Scenario` | int | Scenario number for organizing test variations |
-| `Severity` | TestSeverity | Test importance level |
-| `Tags` | string[] | Custom tags for filtering |
-| `Description` | string | Detailed description of what the test validates |
-| `Owner` | string | Person responsible for maintaining the test |
-| `TimeoutSeconds` | int | Maximum test duration (default: 180) |
-| `DataMode` | TestDataMode | How test data should be handled |
-
-## TestSeverity Levels
-
-```csharp
-public enum TestSeverity
+[Category("Authentication")]
+[Property("Owner", "qa-team")]
+public class LoginTests
 {
-    Blocker,    // Critical functionality, blocks release
-    Critical,   // Core feature, high priority
-    Normal,     // Standard functionality (default)
-    Minor,      // Nice-to-have
-    Trivial     // Low priority
+    [Test]
+    [Description("Valid credentials reach the main menu")]
+    [Property("Story", "User can log in")]
+    [Property("Severity", "Critical")]
+    [Timeout(180000)]
+    public async Task Login_WithValidCredentials_ShowsMainMenu()
+    {
+        await TextInput(Adjacent("Username:"), "testuser");
+        await TextInput(Adjacent("Password:"), "password");
+        await Click(Text("Login"));
+        await WaitFor(Name("MainMenu"));
+    }
 }
 ```
 
-### Usage
+## Filtering by Category
+
+The Test Runner window's category dropdown filters by `[Category]`. From the command line, pass `-testCategory`:
+
+```
+Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testCategory "Authentication;Shopping"
+```
+
+Group tests by feature with one category per fixture, and add extra categories (`"slow"`, `"nightly"`, `"requires-server"`) for scheduling:
 
 ```csharp
 using NUnit.Framework;
-using ODDGames.UIAutomation;
-using static ODDGames.UIAutomation.ActionExecutor;
 
-// Critical login functionality
-[TestFixture]
-[UITest(Feature = "Auth", Severity = TestSeverity.Critical)]
-public class LoginTest { }
+[TestFixture, Category("Performance"), Category("nightly")]
+public class LongRunningTests { }
 
-// Minor UI polish
-[TestFixture]
-[UITest(Feature = "UI", Severity = TestSeverity.Trivial)]
-public class TooltipTest { }
+[TestFixture, Category("Integration"), Category("requires-server")]
+public class NetworkTests { }
 ```
 
-## Feature Organization
+## Reading Metadata at Runtime
 
-Group tests by feature:
+NUnit exposes the current test's properties through `TestContext`:
 
 ```csharp
-using NUnit.Framework;
-using ODDGames.UIAutomation;
-using static ODDGames.UIAutomation.ActionExecutor;
-
-// Authentication tests
-[TestFixture]
-[UITest(Feature = "Authentication", Story = "Login")]
-public class LoginTest { }
-
-[TestFixture]
-[UITest(Feature = "Authentication", Story = "Logout")]
-public class LogoutTest { }
-
-[TestFixture]
-[UITest(Feature = "Authentication", Story = "Password Reset")]
-public class PasswordResetTest { }
-
-// Shopping tests
-[TestFixture]
-[UITest(Feature = "Shopping", Story = "Add to Cart")]
-public class AddToCartTest { }
-
-[TestFixture]
-[UITest(Feature = "Shopping", Story = "Checkout")]
-public class CheckoutTest { }
+var props = TestContext.CurrentContext.Test.Properties;
+var story = props.Get("Story") as string;
+var categories = props["Category"];
+Debug.Log($"Running '{TestContext.CurrentContext.Test.Name}' story={story}");
 ```
 
-## Story and Scenario
+## [BugpunchTestReset]
 
-Use Story for the user goal, Scenario for variations:
-
-```csharp
-using NUnit.Framework;
-using ODDGames.UIAutomation;
-using static ODDGames.UIAutomation.ActionExecutor;
-
-[TestFixture]
-[UITest(
-    Feature = "Authentication",
-    Story = "User can log in",
-    Scenario = 1,
-    Description = "Valid credentials"
-)]
-public class LoginValidTest { }
-
-[TestFixture]
-[UITest(
-    Feature = "Authentication",
-    Story = "User can log in",
-    Scenario = 2,
-    Description = "Invalid password shows error"
-)]
-public class LoginInvalidPasswordTest { }
-
-[TestFixture]
-[UITest(
-    Feature = "Authentication",
-    Story = "User can log in",
-    Scenario = 3,
-    Description = "Empty fields show validation"
-)]
-public class LoginEmptyFieldsTest { }
-```
-
-## Tags
-
-Add custom tags for filtering:
+Mark a **static** method in your game code with `[BugpunchTestReset]` to have it called when an automated run asks the game to reset its state — for example clearing saves, scores or singletons:
 
 ```csharp
-using NUnit.Framework;
-using ODDGames.UIAutomation;
-using static ODDGames.UIAutomation.ActionExecutor;
+using UnityEngine;
+using ODDGames.BugpunchSdk;
 
-[TestFixture]
-[UITest(
-    Feature = "Performance",
-    Tags = new[] { "slow", "nightly" }
-)]
-public class LongRunningTest { }
-
-[TestFixture]
-[UITest(
-    Feature = "Integration",
-    Tags = new[] { "network", "requires-server" }
-)]
-public class NetworkTest { }
-```
-
-## Reading Attributes at Runtime
-
-Access test metadata programmatically:
-
-```csharp
-var testType = typeof(LoginTest);
-var attribute = testType.GetCustomAttribute<UITestAttribute>();
-
-if (attribute != null)
+public static class GameTestHooks
 {
-    Debug.Log($"Feature: {attribute.Feature}");
-    Debug.Log($"Story: {attribute.Story}");
-    Debug.Log($"Severity: {attribute.Severity}");
+    [BugpunchTestReset]
+    public static void ResetForTest()
+    {
+        PlayerPrefs.DeleteAll();
+    }
 }
 ```
+
+The SDK invokes every `[BugpunchTestReset]` method it finds in the loaded assemblies when a connected Remote IDE / test runner sends `POST /test/reset` to the device. It is not called automatically by NUnit; in a local NUnit test, call your reset method from `[SetUp]` directly.
 
 ## Best Practices
 
-### 1. Consistent Feature Names
+### Consistent Category Names
 
 ```csharp
-// Good - consistent naming
-[UITest(Feature = "User Profile")]
-[UITest(Feature = "User Profile")]
+using NUnit.Framework;
 
-// Avoid - inconsistent
-[UITest(Feature = "User Profile")]
-[UITest(Feature = "UserProfile")]
-[UITest(Feature = "Profile")]
+// Good - one spelling everywhere
+[TestFixture, Category("User Profile")] public class ProfileEditTests { }
+[TestFixture, Category("User Profile")] public class ProfilePictureTests { }
+
+// Avoid - three spellings of the same area make filtering unreliable
+[TestFixture, Category("UserProfile")] public class ProfileSettingsTests { }
+[TestFixture, Category("Profile")] public class ProfileStatsTests { }
 ```
 
-### 2. Descriptive Stories
+### Descriptive Test Names
+
+The method name is what the Test Runner shows first — make it describe the user goal:
 
 ```csharp
-// Good - describes user goal
-[UITest(Story = "User can update profile picture")]
+// Good - describes the scenario and outcome
+[Test] public async Task Profile_UploadPicture_ShowsNewAvatar() { }
 
-// Avoid - too technical
-[UITest(Story = "ProfileImageUploader test")]
-```
-
-### 3. Appropriate Severity
-
-```csharp
-// Blocker - app unusable without this
-[UITest(Severity = TestSeverity.Blocker, Story = "App launches")]
-
-// Critical - core functionality
-[UITest(Severity = TestSeverity.Critical, Story = "User can make purchase")]
-
-// Normal - standard functionality
-[UITest(Severity = TestSeverity.Normal, Story = "User can filter search results")]
-
-// Minor - polish
-[UITest(Severity = TestSeverity.Minor, Story = "Animations play smoothly")]
+// Avoid - says nothing about what failed
+[Test] public async Task ProfileTest1() { }
 ```
 
 ## Related Pages

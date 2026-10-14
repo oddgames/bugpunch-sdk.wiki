@@ -5,42 +5,39 @@ Find GameObjects by their Unity tag.
 ## Syntax
 
 ```csharp
-Search.Tag(string tag)
+// Shortcut (using static ODDGames.BugpunchSdk.ActionExecutor): Tag(string tag)
+var player = Tag("Player");
 
-// Or using the static helper from ActionExecutor:
-using static ODDGames.UIAutomation.ActionExecutor;
-
-Tag(string tag)
+// Chainable method on any Search: .Tag(string tag)
+var primary = new Search().Type<Button>().Tag("PrimaryButton");
 ```
 
 ### Parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `tag` | string | Unity tag name (exact match, case-sensitive) |
+| `tag` | string | Unity tag name — exact, case-sensitive match via `CompareTag` (no wildcards) |
 
 ## Examples
 
 ### Basic Tag Matching
 
 ```csharp
-// Find element with "Player" tag
+// Element tagged "Player"
 await Click(Tag("Player"));
 
-// Find element with "MainCamera" tag
-var camera = await Find<Camera>(Tag("MainCamera"));
-
-// Find element with custom tag
+// Custom tag
 await Click(Tag("InteractableUI"));
+
+// Objects with no screen bounds (cameras, managers) need IncludeOffScreen()
+var camera = await Find<Camera>(Tag("MainCamera").IncludeOffScreen());
 ```
 
 ### Finding Tagged UI Elements
 
 ```csharp
-// Click the primary action button (tagged as "PrimaryButton")
 await Click(Tag("PrimaryButton"));
 
-// Find all important UI elements
 var important = await FindAll<RectTransform>(Tag("ImportantUI"));
 ```
 
@@ -58,98 +55,59 @@ Tags are best for:
 - Categorizing elements for batch operations
 - Elements that need stable identifiers regardless of name/text changes
 
-## Setting Tags in Unity
-
-1. Select GameObject in Hierarchy
-2. In Inspector, click the Tag dropdown
-3. Select existing tag or click "Add Tag..." to create new ones
-
-Common built-in tags:
-- `Untagged` (default)
-- `Respawn`
-- `Finish`
-- `EditorOnly`
-- `MainCamera`
-- `Player`
-- `GameController`
+Common built-in tags: `Untagged` (default), `Respawn`, `Finish`, `EditorOnly`, `MainCamera`, `Player`, `GameController`.
 
 ## Chaining
 
-Combine with other search conditions:
-
 ```csharp
-// Find tagged element that's also a Button
+// Tagged element that's also a Button
 await Click(Tag("PrimaryAction").Type<Button>());
 
-// Find tagged element in specific region
+// Tagged element in a specific region
 await Click(Tag("MenuButton").InRegion(ScreenRegion.TopLeft));
 
-// Find all tagged buttons that are interactable
-var buttons = await FindAll<Button>(
-    Tag("ActionButton").Interactable()
-);
+// All tagged buttons that are interactable
+var buttons = await FindAll<Button>(Tag("ActionButton").Interactable());
 ```
 
 ## Use Cases
 
-### Finding Special UI Elements
-
-```csharp
-// Primary/default button in dialogs
-await Click(Tag("DefaultButton"));
-
-// Cancel/close buttons
-await Click(Tag("CancelButton"));
-
-// Submit/confirm buttons
-await Click(Tag("ConfirmButton"));
-```
-
 ### Batch Operations
 
 ```csharp
-// Disable all tutorial highlights
+// Hide all tutorial highlights
 var highlights = await FindAll<Image>(Tag("TutorialHighlight"));
 foreach (var h in highlights)
 {
     h.gameObject.SetActive(false);
 }
-
-// Find all interactable tagged elements
-var interactables = await FindAll<Selectable>(Tag("Interactable").Interactable());
 ```
 
 ### Testing
 
 ```csharp
-// Verify tagged element exists
-Assert.IsNotNull(await Find<Button>(Tag("SubmitButton")));
+// Find<T> fails the test if nothing matches (throwIfMissing defaults to true)
+var submit = await Find<Button>(Tag("SubmitButton"));
 
-// Verify tagged element is in correct position
-var menu = await Find<RectTransform>(Tag("MainMenu"));
-Assert.IsTrue(menu.gameObject.activeInHierarchy);
+// Probe without failing
+var menu = await Find<RectTransform>(Tag("MainMenu"), throwIfMissing: false, seconds: 2f);
+Assert.IsNotNull(menu);
 ```
 
 ## Limitations
 
-- Tags must be exact matches (no wildcards)
+- Tags must be exact matches (no wildcards, no `|`)
 - Tags are case-sensitive
 - Each GameObject can only have one tag
-- Consider using `Name()` patterns for more flexibility
+- Consider `Name()` patterns for more flexibility
 
 ## Alternative: Where with CompareTag
 
-For more complex tag logic, use `Where`:
+For multi-tag logic, use `Where`:
 
 ```csharp
-// Equivalent to Tag("Player")
-await Click(Type<Button>().Where(go => go.CompareTag("Player")));
-
-// Multiple tags (OR logic)
 await Click(
-    Type<Button>().Where(go =>
-        go.CompareTag("Primary") || go.CompareTag("Default")
-    )
+    Type<Button>().Where(go => go.CompareTag("Primary") || go.CompareTag("Default"))
 );
 ```
 

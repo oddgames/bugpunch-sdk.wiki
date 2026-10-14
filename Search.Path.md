@@ -1,82 +1,26 @@
 # Search.Path
 
-Find GameObjects by their hierarchy path.
-
-> **Note**: In v1.0.29+, the `By` prefix was removed. Use `Path()` instead of `ByPath()`.
+Find GameObjects by their full hierarchy path.
 
 ## Syntax
 
 ```csharp
-Search.Path(string path)
+// Shortcut (using static ODDGames.BugpunchSdk.ActionExecutor)
+Path(string pattern)
 
-// Or using the static helper from ActionExecutor:
-using static ODDGames.UIAutomation.ActionExecutor;
-Path(string path)
+// Chainable method on any Search
+new Search().Path(string pattern)
 ```
 
 ### Parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `path` | string | Hierarchy path using `/` separator (supports `*` wildcards) |
-
-## Examples
-
-### Exact Path Match
-
-```csharp
-// Find element at exact path
-await Click(Path("Canvas/MainMenu/PlayButton"));
-
-// Find nested element
-var label = await Find<Text>(Path("Canvas/HUD/ScorePanel/ScoreLabel"));
-```
-
-### Wildcard Patterns
-
-```csharp
-// Match any child of MainMenu
-await Click(Path("Canvas/MainMenu/*"));
-
-// Match element anywhere under Canvas
-await Click(Path("Canvas/*/PlayButton"));
-
-// Match any path ending with a specific element
-await Click(Path("*/SubmitButton"));
-```
-
-### Partial Paths
-
-```csharp
-// Find by partial path (element name contains path)
-var element = await Find<Transform>(Path("MainMenu/Settings"));
-```
-
-## When to Use Path
-
-| Scenario | Recommendation |
-|----------|----------------|
-| Disambiguate same-named elements | Use `Path` |
-| Find element by unique name | Use `Name` |
-| Find element by display text | Use `Text` |
-| Stable reference to nested element | Use `Path` |
-
-### Disambiguating Same-Named Elements
-
-When multiple elements share the same name:
-
-```csharp
-// Two panels both have "Title" text
-// Use path to specify which one
-await Click(Path("SettingsPanel/Header/Title"));
-await Click(Path("ProfilePanel/Header/Title"));
-```
+| `pattern` | string | Hierarchy path pattern (supports `*` wildcards and `|` OR, case-insensitive) |
 
 ## Path Format
 
-- Use `/` as the separator between hierarchy levels
-- Path is matched against the full GameObject hierarchy
-- Wildcards `*` match any single level
+Each object's path is built from the scene root down, **with a leading `/`**:
 
 ```
 Scene Hierarchy:
@@ -90,40 +34,66 @@ Canvas
     └── Title
 
 Paths:
-"Canvas/MainMenu/Title" → MainMenu's Title
-"Canvas/SettingsPanel/Title" → SettingsPanel's Title
-"Canvas/MainMenu/Buttons/PlayButton" → PlayButton
-"*/PlayButton" → PlayButton (via wildcard)
+/Canvas/MainMenu/Title
+/Canvas/MainMenu/Buttons/PlayButton
+/Canvas/SettingsPanel/Title
 ```
+
+The pattern is matched against the **whole** path. `*` matches any run of characters — including `/`, so it can span several levels. In practice, start patterns with `/` (exact from the root) or `*` (anchor anywhere).
+
+| Pattern | Matches |
+|---------|---------|
+| `/Canvas/MainMenu/Title` | Only MainMenu's Title |
+| `*/PlayButton` | Any object named `PlayButton` |
+| `*/MainMenu/*` | Every descendant of MainMenu, at any depth |
+| `*/Buttons/*Button` | Children (or deeper) of `Buttons` whose name ends in `Button` |
+| `Canvas/MainMenu/Title` | Nothing — missing the leading `/` |
+
+## Examples
+
+```csharp
+// Exact path from the root
+await Click(Path("/Canvas/MainMenu/Buttons/PlayButton"));
+
+// Anchored on the tail
+var label = await Find<Text>(Path("*/HUD/ScorePanel/ScoreLabel"));
+
+// Anything below MainMenu
+await Click(Path("*/MainMenu/*").Type<Button>().First());
+```
+
+## Disambiguating Same-Named Elements
+
+```csharp
+// Two panels both contain a "Title"
+await Click(Path("*/SettingsPanel/Header/Title"));
+await Click(Path("*/ProfilePanel/Header/Title"));
+```
+
+The same can be expressed structurally with `Name("Title").HasAncestor("SettingsPanel")` (see [[Search.Hierarchy]]), which survives intermediate objects being added or renamed.
+
+## When to Use Path
+
+| Scenario | Recommendation |
+|----------|----------------|
+| Disambiguate same-named elements | `Path` or `HasAncestor` |
+| Find element by unique name | `Name` |
+| Find element by display text | `Text` |
+| Stable reference to a nested element | `Path` |
 
 ## Chaining
 
-Combine with other conditions:
-
 ```csharp
-// Find path with specific component
+// Path with component state
 var button = await Find<Button>(
-    Path("Canvas/MainMenu/Buttons/*")
-        .With<Button>(b => b.interactable)
+    Path("*/MainMenu/Buttons/*").With<Button>(b => b.interactable)
 );
 
-// Include inactive elements in path search
-var hidden = await Find<Transform>(
-    Path("Canvas/HiddenPanels/*").IncludeInactive()
-);
+// Include inactive objects
+var hidden = await Find<Transform>(Path("*/HiddenPanels/*").IncludeInactive());
 
-// Find path in specific screen region
+// Restrict to a screen region
 await Click(Path("*/Buttons/*").InRegion(ScreenRegion.Center).First());
-```
-
-## Migration from v1.0.23
-
-```csharp
-// Old API (deprecated)
-Search.ByPath("Canvas/MainMenu/PlayButton")
-
-// New API (v1.0.29+)
-Path("Canvas/MainMenu/PlayButton")
 ```
 
 ## Related Pages

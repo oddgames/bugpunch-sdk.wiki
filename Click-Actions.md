@@ -7,7 +7,7 @@ Methods for clicking, holding, and interacting with UI elements.
 ```csharp
 using NUnit.Framework;
 using System.Threading.Tasks;
-using static ODDGames.UIAutomation.ActionExecutor;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
 [TestFixture]
 public class ClickTests
@@ -15,186 +15,166 @@ public class ClickTests
     [Test]
     public async Task ClickExample()
     {
-        await Click("Play");
+        await Click(Text("Play"));
     }
 }
 ```
 
 ## Click
 
-Single click on an element:
+Single click on an element. Pass a `Search` — there is no implicit string conversion:
 
 ```csharp
-// Click by text (most common)
-await Click("Play");
-await Click("Settings");
+// Click by visible text
+await Click(Text("Play"));
+await Click(Text("Settings"));
 
-// Click by search
+// Click by GameObject name
 await Click(Name("SubmitButton"));
-await Click(Text("Continue"));
 ```
 
 ### Click Overloads
 
 ```csharp
-// On element with options
-await Click(Search search, bool throwIfMissing = true, float searchTime = 10, int repeat = 0, int index = 0);
+// On element: waits up to searchTime (-1 = DefaultSearchTime) and clicks match number `index`
+await Click(Search search, float searchTime = -1f, int index = 0);
 
-// At screen center
-await Click();
-
-// At screen position (percentages 0-1)
-await ClickAt(float xPercent, float yPercent);
+// At a normalized screen position (0-1)
+await ClickAt(float xPercent, float yPercent, bool requireReceivers = false);
+await ClickAt(Vector2 normalizedPosition, bool requireReceivers = false);
 ```
+
+`Click` waits for the search to match and stay stable for 3 frames, then taps the centre of the element's screen bounds. If the element is found but its centre is off-screen, the click fails rather than tapping nothing.
 
 ## ClickAt
 
-Click at a specific screen position:
+Click at a normalized screen position:
 
 ```csharp
 // Click at screen center
 await ClickAt(0.5f, 0.5f);
 
-// Click at top-right corner
+// Click near the top-right corner
 await ClickAt(0.9f, 0.9f);
 
-// Click at bottom-left
+// Click near the bottom-left corner
 await ClickAt(0.1f, 0.1f);
 ```
 
-Position parameters use percentages (0-1):
+Position parameters are fractions of the screen (0-1):
 - `xPercent`: 0 = left edge, 1 = right edge
 - `yPercent`: 0 = bottom edge, 1 = top edge
 
-## DoubleClick
-
-Double-click an element:
+## DoubleClick and TripleClick
 
 ```csharp
 // On element
-await DoubleClick("ListItem");
 await DoubleClick(Name("FileEntry"));
+await TripleClick(Name("ParagraphText"));
 
-// At screen center
-await DoubleClick();
-
-// At screen position
-await DoubleClickAt(0.5f, 0.5f);
+// At a screen position in pixels
+await DoubleClickAt(new Vector2(Screen.width / 2f, Screen.height / 2f));
+await TripleClickAt(new Vector2(400, 300));
 ```
+
+Note that `DoubleClickAt`, `TripleClickAt` and `HoldAt` take **pixel** coordinates, while `ClickAt` takes normalized coordinates.
 
 ## Hold
 
-Press and hold for a duration:
+Press and hold for a duration in seconds:
 
 ```csharp
 // Hold for 2 seconds
-await Hold("PowerButton", duration: 2f);
+await Hold(Name("PowerButton"), 2f);
 
-// Hold with search
-await Hold(Name("ChargeButton"), duration: 1.5f);
+// Hold at a pixel position
+await HoldAt(new Vector2(200, 200), 1.5f);
 ```
 
-## ClickAny
+## Click One of Several Elements
 
-Click the first matching element from multiple searches:
+To click whichever of several buttons is present, combine searches with `Or`:
 
 ```csharp
-// Click whichever appears first: "OK", "Confirm", or "Accept"
-await ClickAny("OK", "Confirm", "Accept");
-
-// With options
-await ClickAny(new[] { "OK", "Cancel" }, throwIfMissing: true, seconds: 5);
-
-// Using Search
-await ClickAny(Text("*Continue*"), seconds: 10);
+// Clicks whichever of "OK", "Confirm" or "Accept" is on screen
+await Click(Text("OK").Or(Text("Confirm")).Or(Text("Accept")), searchTime: 5);
 ```
 
 ## ClickDropdown
 
-Select dropdown options using realistic clicks:
+Select dropdown options with real clicks — opens the dropdown, waits for the option list, then clicks the option. Works with `Dropdown` and `TMP_Dropdown`:
 
 ```csharp
 // Select by index (0-based)
-await ClickDropdown("CategoryDropdown", 1);
+await ClickDropdown(Name("CategoryDropdown"), 1);
 
 // Select by label text
-await ClickDropdown("CategoryDropdown", "Option 2");
+await ClickDropdown(Name("CategoryDropdown"), "Option 2");
 
-// With search
-await ClickDropdown(Name("LanguageDropdown"), "English");
+// Find the dropdown by its label
+await ClickDropdown(Adjacent("Language:"), "English");
 ```
-
-This opens the dropdown, waits for the list to appear, then clicks the target option.
 
 ## ClickSlider
 
-Click a slider at a specific position:
+Click a slider track at a normalized position (0-1):
 
 ```csharp
-// Click at 75% position (0-1 range)
-await ClickSlider("VolumeSlider", 0.75f);
+// Click at 75%
+await ClickSlider(Name("VolumeSlider"), 0.75f);
 
-// With search
-await ClickSlider(Name("BrightnessSlider"), 0.5f);
+await ClickSlider(Adjacent("Brightness"), 0.5f);
 ```
+
+To set a value without simulating a click, use `SetSlider` (see [[Drag Actions]]).
 
 ## Click Indexed Elements
 
-When multiple elements match, click by index:
+When several elements match, `index` picks one (0-based, in search order):
 
 ```csharp
-// Click the third "Item" button (0-indexed)
-await Click("Item", index: 2);
+// Click the third "Item" button
+await Click(Name("ItemButton"), index: 2);
 
-// Click first matching
-await Click("Option", index: 0);
+// Or pick by screen position (top-left first): the third button on screen
+await Click(Name("ItemButton").Skip(2).First());
 ```
 
 ## Repeat Clicks
 
-Click multiple times:
+Loop to click repeatedly:
 
 ```csharp
-// Click 5 times
-await Click("IncrementButton", repeat: 5);
+for (int i = 0; i < 5; i++)
+    await Click(Name("IncrementButton"));
 ```
 
-## Click with Timeout
+## Click Timeout
 
-All click methods automatically wait for the element to be found. Customize the timeout:
+All search-based clicks wait for the element to appear. Customize the wait with `searchTime`:
 
 ```csharp
-// Wait up to 10 seconds for element to appear
-await Click(Text("DynamicButton"), searchTime: 10);
+// Wait up to 20 seconds for the element to appear
+await Click(Text("DynamicButton"), searchTime: 20);
 ```
 
-## Scroll
-
-Scroll wheel input:
-
-```csharp
-// Scroll on element
-await Scroll("ScrollView", delta: -120);  // Scroll down
-await Scroll("ScrollView", delta: 120);   // Scroll up
-
-// At screen center
-await Scroll(delta: -120);
-
-// At screen position
-await ScrollAt(0.5f, 0.5f, delta: -120);
-```
+Change the default for every action with `DefaultSearchTime = 5f;`.
 
 ## Conditional Clicks
 
-Check if element exists before clicking:
+Check whether an element exists before clicking:
 
 ```csharp
-// Check if element exists (non-required find)
-var button = await Find<Button>(Text("Optional"), required: false);
+// Doesn't throw when the element is missing
+var button = await Find<Button>(Text("Optional"), throwIfMissing: false, seconds: 2);
 if (button != null)
 {
-    await Click("Optional");
+    await Click(Text("Optional"));
 }
+
+// Or just ask for a bool
+if (await Text("Skip Tutorial").Exists(1f))
+    await Click(Text("Skip Tutorial"));
 ```
 
 ## Complete Examples
@@ -202,38 +182,38 @@ if (button != null)
 ### Menu Navigation
 
 ```csharp
-await Click("Settings");
-await Click("Audio");
-await ClickSlider("MasterVolume", 0.8f);
-await ClickSlider("MusicVolume", 0.5f);
-await Click("Back");
+await Click(Text("Settings"));
+await Click(Text("Audio"));
+await ClickSlider(Name("MasterVolume"), 0.8f);
+await ClickSlider(Name("MusicVolume"), 0.5f);
+await Click(Text("Back"));
 ```
 
 ### Dialog Interaction
 
 ```csharp
-await Click("Delete");
+await Click(Text("Delete"));
 // Wait for confirmation dialog
-await Wait(Name("ConfirmDialog"));
-await Click("Confirm");
+await WaitFor(Name("ConfirmDialog"));
+await Click(Text("Confirm"));
 ```
 
 ### Form Interaction
 
 ```csharp
-await ClickDropdown("Country", "United States");
-await Click(Text("I agree to the terms"));  // Toggle
-await Click("Submit");
+await ClickDropdown(Name("Country"), "United States");
+await Click(Text("I agree to the terms"));  // Toggle label
+await Click(Text("Submit"));
 ```
 
 ### List Item Selection
 
 ```csharp
 // Double-click to open
-await DoubleClick("Document_1");
+await DoubleClick(Name("Document_1"));
 
-// Or click specific index
-await Click("ListItem", index: 2);
+// Or click a specific index
+await Click(Name("ListItem"), index: 2);
 ```
 
 ### Position-Based Clicking
@@ -242,11 +222,11 @@ await Click("ListItem", index: 2);
 // Click center of screen
 await ClickAt(0.5f, 0.5f);
 
-// Click in grid pattern
-await ClickAt(0.25f, 0.75f);  // Top-left quadrant
-await ClickAt(0.75f, 0.75f);  // Top-right quadrant
-await ClickAt(0.25f, 0.25f);  // Bottom-left quadrant
-await ClickAt(0.75f, 0.25f);  // Bottom-right quadrant
+// Click each quadrant
+await ClickAt(0.25f, 0.75f);  // Top-left
+await ClickAt(0.75f, 0.75f);  // Top-right
+await ClickAt(0.25f, 0.25f);  // Bottom-left
+await ClickAt(0.75f, 0.25f);  // Bottom-right
 ```
 
 ## Related Pages

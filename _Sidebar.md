@@ -41,6 +41,7 @@
 
 **Combining**
 - [[Search Chaining]]
+- [[Iterating Elements]]
 
 **Reflection**
 - [[Reflection Access]]
@@ -49,6 +50,7 @@
 ---
 
 ### Test Actions
+- [[Test Actions]]
 - [[Click Actions]]
 - [[Text Input]]
 - [[Drag Actions]]

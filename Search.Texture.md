@@ -1,202 +1,103 @@
 # Search.Texture
 
-Find elements by texture or sprite name across all visual components: UI Images, RawImages, SpriteRenderers, and 3D Renderer materials.
+Find elements by texture or sprite name across visual components: UI Images, RawImages, SpriteRenderers, and Renderer materials.
 
 ## Syntax
 
 ```csharp
-Search.Texture(string pattern)
+// Shortcut (using static ODDGames.BugpunchSdk.ActionExecutor): Texture(string pattern)
+var icon = Texture("icon_settings");
 
-// Or using the static helper from ActionExecutor:
-using static ODDGames.UIAutomation.ActionExecutor;
-Texture(string pattern)
+// Chainable method on any Search: .Texture(string pattern)
+var iconButton = new Search().Type<Button>().Texture("icon_*");
 ```
 
 ### Parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `pattern` | string | Texture/sprite name pattern (supports `*` wildcards and `|` OR) |
+| `pattern` | string | Texture/sprite name pattern (supports `*` wildcards and `|` OR, case-insensitive) |
+
+## What It Checks
+
+`Texture()` looks at the object **and its active children**, so a Button matches the sprite of its own Image or of an icon Image nested inside it.
+
+| Component | Property checked |
+|-----------|-----------------|
+| `Image` | `sprite.name` |
+| `RawImage` | `texture.name` |
+| `SpriteRenderer` | `sprite.name` |
+| Any `Renderer` (`MeshRenderer`, `SkinnedMeshRenderer`, `ParticleSystemRenderer`, `LineRenderer`, `TrailRenderer`, …) | every texture property of every shared material |
+
+For `Image`, `RawImage` and `SpriteRenderer`, only the first such component found (on the object, else the first child) is checked. For renderers, every texture property the shader declares is checked, so this works with Built-in, URP, HDRP and custom shaders — including normal maps and other non-main textures.
 
 ## Examples
 
-### Basic Texture Matching
+### Icon Buttons
 
 ```csharp
-// Find image with exact texture/sprite name
 await Click(Texture("play_icon"));
-
-// Find elements with texture name starting with "icon_"
 await Click(Texture("icon_*"));
-
-// Find any settings-related texture
 await Click(Texture("*settings*|*gear*|*cog*"));
+
+// Only the Button that contains the gear icon
+await Click(Texture("gear_*").Type<Button>());
 ```
 
-### Finding Icon Buttons
+### 2D and 3D Objects
 
 ```csharp
-// Click a button by its icon texture
-await Click(Texture("close_icon"));
-
-// Find the settings button by its gear icon
-await Click(Texture("gear_*").HasAncestor(Type<Button>()));
-```
-
-### Finding by Multiple Texture Names
-
-```csharp
-// Match any of these textures
-await Click(Texture("play|start|go"));
-
-// Match pause or stop icons
-await Click(Texture("*pause*|*stop*"));
-```
-
-## Supported Components
-
-`Texture()` searches the following components:
-
-### UI Components
-
-| Component | Property Checked | Use Case |
-|-----------|-----------------|----------|
-| `Image` | `sprite.name` | Standard Unity UI images |
-| `RawImage` | `texture.name` | Dynamic textures, video thumbnails, render textures |
-
-### 2D Components
-
-| Component | Property Checked | Use Case |
-|-----------|-----------------|----------|
-| `SpriteRenderer` | `sprite.name` | 2D game sprites |
-
-### 3D Renderers
-
-All Renderer types are searched, including their material textures:
-
-| Component | Properties Checked | Use Case |
-|-----------|-------------------|----------|
-| `MeshRenderer` | All material textures | 3D objects |
-| `SkinnedMeshRenderer` | All material textures | Animated characters |
-| `ParticleSystemRenderer` | Material textures | Particle effects |
-| `LineRenderer` | Material textures | Lines, laser beams |
-| `TrailRenderer` | Material textures | Motion trails |
-| `BillboardRenderer` | Material textures | Billboards |
-
-### Material Texture Properties
-
-For 3D renderers, **all** texture properties declared by the shader are checked automatically. This works with any render pipeline (Standard, URP, HDRP) and custom shaders — no hardcoded property name list is needed.
-
-## Usage Examples
-
-```csharp
-// Works with Image components (UI)
-await Click(Texture("icon_settings"));
-
-// Works with RawImage components (matches texture name)
-await Click(Texture("avatar_texture"));
-
-// Works with SpriteRenderer (2D games)
+// 3D/2D objects only have screen bounds through a Renderer or Collider;
+// add IncludeOffScreen() if they may be outside the camera view.
 await Click(Texture("player_idle"));
-
-// Works with 3D objects (MeshRenderer)
-await Click(Texture("wood_diffuse"));
-
-// Find object by normal map texture
-await Click(Texture("brick_normal"));
+await Click(Texture("wood_*"));
+await Click(Texture("brick_normal"));   // matches normal maps too
 ```
 
 ## When to Use Texture
 
 | Scenario | Recommendation |
 |----------|----------------|
-| Icon-only buttons (no text) | Use `Texture()` |
-| Buttons with text labels | Use `Text()` |
-| Buttons with both icon and text | Use `Text()` or chain with `HasChild(Texture(...))` |
-| Dynamic images (RawImage) | Use `Texture()` with texture name |
-| 3D objects with specific material | Use `Texture()` with texture name |
-| Particle effects | Use `Texture()` with particle texture name |
+| Icon-only buttons (no text) | `Texture()` |
+| Buttons with text labels | `Text()` |
+| Buttons with both icon and text | `Text()`, or `Type<Button>().Texture(...)` |
+| Dynamic images (RawImage) | `Texture()` with the texture name |
+| 3D objects with a specific material | `Texture()` with the texture name |
 
-### Icon-Only UI
-
-Many mobile UIs use icon-only buttons. `Texture()` is ideal for these:
+## Getting Components
 
 ```csharp
-// Media player controls
-await Click(Texture("play_icon"));
-await Click(Texture("pause_icon"));
-await Click(Texture("next_track"));
-
-// Common UI icons
-await Click(Texture("home_*"));
-await Click(Texture("search_*"));
-await Click(Texture("menu_*|hamburger_*"));
-```
-
-### 3D Game Objects
-
-Find objects by their material textures:
-
-```csharp
-// Find object with wood texture
-await Click(Texture("wood_*"));
-
-// Find character with specific skin
-await Click(Texture("character_skin_01"));
-
-// Find any metal objects
-await Click(Texture("*metal*|*steel*"));
-```
-
-## Finding Components
-
-```csharp
-// Get the Image component directly
 var image = await Find<Image>(Texture("avatar_*"));
 Debug.Log($"Sprite: {image.sprite.name}");
 
-// Find all images with a specific texture pattern
 var icons = await FindAll<Image>(Texture("icon_*"));
 
-// Find 3D renderer
-var renderer = await Find<MeshRenderer>(Texture("brick_*"));
+var meshRenderer = await Find<MeshRenderer>(Texture("brick_*").IncludeOffScreen());
 ```
 
 ## Chaining
 
-Combine with other search conditions:
-
 ```csharp
-// Find texture inside a specific panel
+// Icon inside a specific panel
 await Click(Texture("star_icon").HasAncestor("RatingPanel"));
 
-// Find visible icon in header region
-await Click(
-    Texture("notification_*")
-        .Visible()
-        .InRegion(ScreenRegion.TopRight)
-);
+// Visible icon in the header region
+await Click(Texture("notification_*").Visible().InRegion(ScreenRegion.TopRight));
 
-// Find interactable button with specific icon
-await Click(
-    Texture("submit_icon")
-        .GetParent<Button>()
-        .Interactable()
-);
+// Interactable button carrying a specific icon
+await Click(Type<Button>().Texture("submit_icon").Interactable());
 
-// Find 3D object with texture in specific layer
-await Click(
-    Texture("collectible_*")
-        .Type<MeshRenderer>()
-);
+// 3D object with a MeshRenderer
+await Click(Texture("collectible_*").Type<MeshRenderer>());
 ```
+
+Because a parent matches its children's textures, `Texture("x")` alone can match both an icon and the button holding it. Narrow it with `Type<T>()` when that matters.
 
 ## Best Practices
 
-1. **Use descriptive texture names** - Name textures like `icon_settings`, `btn_play`, `wood_diffuse`, etc.
+1. **Use descriptive texture names** - `icon_settings`, `btn_play`, `wood_diffuse`
 2. **Use wildcards for variations** - `star_*` matches `star_empty`, `star_filled`, `star_half`
-3. **Combine with hierarchy** - Use `GetParent<Button>()` when the texture is a child of a button
-4. **Use Type filter for 3D** - Combine with `Type<MeshRenderer>()` to target specific renderer types
+3. **Narrow with Type** - `Type<Button>()` for UI, `Type<MeshRenderer>()` for 3D
 
 ## Related Pages
 

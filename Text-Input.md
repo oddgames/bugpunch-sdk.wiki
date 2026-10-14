@@ -1,41 +1,61 @@
 # Text Input
 
 ```csharp
-using static ODDGames.UIAutomation.ActionExecutor;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 ```
 
-Enter text into input fields using realistic keyboard simulation.
+Enter text into input fields and simulate keyboard input.
 
 ## TextInput
 
-Type text into an input field:
+Replace the text of an input field:
 
 ```csharp
-// Using adjacent label (recommended for forms)
+// Using the adjacent label (recommended for forms)
 await TextInput(Adjacent("Username:"), "testuser");
 await TextInput(Adjacent("Password:"), "secret123");
 
-// Using element name
+// Using the element name
 await TextInput(Name("SearchField"), "search query");
 
-// With submit (press Enter after typing)
-await TextInput(Adjacent("Message:"), "Hello world", submit: true);
+// Press Enter afterwards (submits the field)
+await TextInput(Adjacent("Message:"), "Hello world", pressEnter: true);
 ```
 
 ## How It Works
 
-1. Finds the target `InputField` or `TMP_InputField`
-2. Clicks to focus the field
-3. Types each character using Input System injection
-4. Optionally presses Enter to submit
+1. Finds a `TMP_InputField` or legacy `InputField` on the matched element, its children or its parents
+2. Clicks the field to focus it
+3. Sets the field's text (existing text is replaced) and moves the caret to the end
+4. Optionally presses Enter
+
+`TMP_InputField` reads keystrokes through IMGUI rather than the Input System, so the text is assigned directly instead of being typed character by character. `onValueChanged` still fires; per-keystroke validation does not run.
 
 ## Parameters
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `search` | Search | required | How to find the input field |
-| `text` | string | required | Text to enter |
-| `submit` | bool | `false` | Press Enter after typing |
+| `input` | string | required | Text to enter |
+| `seconds` | float | `10` | Seconds to wait for the field |
+| `pressEnter` | bool | `false` | Press Enter after setting the text |
+
+## Type
+
+`Type` is the lower-level variant: it targets the matched element itself (the component must be on that GameObject), and can append instead of replacing:
+
+```csharp
+// Replace (default)
+await Type(Name("UsernameInput"), "player1");
+
+// Append to what's already there
+await Type(Name("ChatInput"), " and more", clearFirst: false);
+
+// Submit
+await Type(Name("SearchInput"), "search term", pressEnter: true);
+```
+
+Signature: `Type(Search search, string text, bool clearFirst = true, bool pressEnter = false, float searchTime = -1f, int index = 0)`.
 
 ## Finding Input Fields
 
@@ -50,7 +70,7 @@ await TextInput(Adjacent("Phone*"), "555-1234");
 
 ### By Name
 
-When input field has a unique name:
+When the input field has a unique name:
 
 ```csharp
 await TextInput(Name("UsernameInput"), "player1");
@@ -65,68 +85,68 @@ Find the first available input:
 await TextInput(Type<TMP_InputField>(), "test");
 ```
 
-## Clearing Existing Text
-
-The framework types into the field as-is. To clear first:
-
-```csharp
-// Find the input and clear it
-var input = await Find<TMP_InputField>(Adjacent("Name:"));
-input.text = "";  // Clear directly
-
-// Then type new text
-await TextInput(Adjacent("Name:"), "New Name");
-```
-
-Or use the clear-and-type pattern:
-
-```csharp
-await Click(Adjacent("Name:"));  // Focus
-await PressKeys(KeyCode.LeftControl, KeyCode.A);  // Select all
-await TextInput(Adjacent("Name:"), "New Name");  // Type (replaces selection)
-```
-
 ## Keyboard Input
+
+Keyboard actions inject real key events on a virtual Input System keyboard. They need `using UnityEngine.InputSystem;` when you use the `Key` enum.
 
 ### PressKey
 
-Press a single key:
+Press and release a single key:
 
 ```csharp
+using UnityEngine.InputSystem;
+
+// By Input System Key
+await PressKey(Key.Escape);
+
 // By KeyCode
-await PressKey(KeyCode.Escape);
 await PressKey(KeyCode.Space);
 await PressKey(KeyCode.Return);
 
 // By character
 await PressKey('a');
-await PressKey('Z');
 
-// By key name
+// By name: any KeyCode name, or enter / esc / up / down / left / right / backspace / del
 await PressKey("enter");
-await PressKey("space");
+await PressKey("Tab");
 ```
 
-### PressKey on Element
+### PressKeys
 
-Focus an element and press a key:
+Press one key per character of a string:
 
 ```csharp
-// Focus input field and press key
-await PressKey(KeyCode.Delete, Name("TextInput"));
-await PressKey(KeyCode.Tab, Adjacent("Username:"));
+await PressKeys("hello world");
 ```
 
-### PressKeys (String)
+This doesn't focus anything first and doesn't add Shift for capitals or symbols — it's for driving key bindings, not filling text fields. Use `TextInput` / `Type` for fields.
 
-Type a string of characters:
+### TypeText
+
+Queue Input System text events (one character per frame) to whatever currently has keyboard focus:
 
 ```csharp
-// Type text character by character
-await PressKeys("Hello World!");
+await TypeText("typed via text events");
 ```
 
-This is lower-level than `TextInput` - it doesn't focus an input field first.
+Useful for UI that listens to `Keyboard.onTextInput`. `TMP_InputField` ignores these events, so use `TextInput` for it.
+
+### HoldKey / HoldKeys
+
+Hold one or more keys down together for a duration:
+
+```csharp
+using UnityEngine.InputSystem;
+
+// Move forward for 2 seconds
+await HoldKey(Key.W, 2f);
+
+// Sprint: hold W and Shift together
+await HoldKeys(1.5f, Key.W, Key.LeftShift);
+
+// KeyCode overloads too
+await HoldKey(KeyCode.Space, 0.5f);
+```
 
 ## Form Examples
 
@@ -135,7 +155,7 @@ This is lower-level than `TextInput` - it doesn't focus an input field first.
 ```csharp
 await TextInput(Adjacent("Username:"), "testuser");
 await TextInput(Adjacent("Password:"), "password123");
-await Click("Login");
+await Click(Text("Login"));
 ```
 
 ### Registration Form
@@ -146,34 +166,31 @@ await TextInput(Adjacent("Last Name:"), "Doe");
 await TextInput(Adjacent("Email:"), "john.doe@example.com");
 await TextInput(Adjacent("Password:"), "SecurePass123!");
 await TextInput(Adjacent("Confirm Password:"), "SecurePass123!");
-await Click("Register");
+await Click(Text("Register"));
 ```
 
 ### Search with Submit
 
 ```csharp
-// Type and press Enter
-await TextInput(Name("SearchInput"), "search term", submit: true);
+await TextInput(Name("SearchInput"), "search term", pressEnter: true);
 ```
 
 ### Keyboard Shortcuts
 
-```csharp
-// Save (Ctrl+S)
-await PressKey(KeyCode.LeftControl);
-await PressKey(KeyCode.S);
+Hold the modifier and the key together:
 
-// Copy (Ctrl+C) - note: use single key presses in sequence
-await PressKey(KeyCode.LeftControl);
-await PressKey(KeyCode.C);
+```csharp
+using UnityEngine.InputSystem;
+
+// Ctrl+S
+await HoldKeys(0.1f, Key.LeftCtrl, Key.S);
 ```
 
 ### Game Controls
 
 ```csharp
-// Press movement keys
-await PressKey(KeyCode.W);  // Forward
-await PressKey(KeyCode.Space);  // Jump
+await PressKey(KeyCode.W);       // Step forward
+await PressKey(KeyCode.Space);   // Jump
 await PressKey(KeyCode.Escape);  // Pause menu
 ```
 

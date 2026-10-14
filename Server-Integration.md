@@ -1,73 +1,66 @@
 # Server Integration
 
-UIAutomation can automatically upload test diagnostic sessions to a server for centralized viewing and analysis.
+Bugpunch talks to a server in two separate ways:
 
-## Setup
+1. **The runtime SDK** (crash reporting, bug reports, Remote IDE, analytics) — configured by a `BugpunchConfig` asset and used by your game builds.
+2. **Editor test-result upload** — configured in Project Settings and used only while running tests in the Editor.
 
-### 1. Configure Server Connection
+## Runtime: BugpunchConfig
 
-Go to **Edit > Project Settings > UI Automation** to configure:
+### Create the Config
 
-| Setting | Description |
-|---------|-------------|
-| **Server URL** | Base URL of the test result server (e.g., `http://localhost:5000`) |
-| **API Key** | Authentication key for the server |
-| **Enable Auto-Upload** | Automatically upload after each test |
-| **Upload Passed Tests** | Include passed tests (not just failures) |
+1. **Assets > Create > ODD Games > Bugpunch Config**
+2. Name it `BugpunchConfig` and put it in a `Resources` folder (`Assets/Resources/BugpunchConfig.asset`) — the SDK loads it from `Resources` at startup
+3. Fill in the fields below
 
-### 2. Test Connection
+### Key Fields
 
-Click **Test Connection** in Project Settings to verify the server URL and API key are valid.
+| Field | Default | Description |
+|-------|---------|-------------|
+| `startMode` | `Automatic` | `Disabled` — the SDK never runs. `Forced` — starts and shows the sign-in / profile dialog at startup for everyone. `Automatic` — starts, and shows the dialog only if a tester profile is already cached |
+| `serverUrl` | `https://api.bugpunch.com` | Bugpunch server URL |
+| `apiKey` | empty | Project API key, from the project settings page on the dashboard |
+| `localIdeServer` | `true` | Development builds and the Editor only: serve the Remote IDE API directly on the device (USB or LAN), with no server or sign-in. Release builds never open it |
+| `localIdeServerPort` | `0` | Port for the local Remote IDE API (`0` = 47701; the next 9 ports are tried if taken) |
+| `branch` | empty | Release branch / channel label reported with events |
+| `changeset` | empty | Build identifier (commit SHA, CI build number) reported with events |
+| `performanceMonitoring` | `true` | Native FPS / memory / thermal / ANR monitoring |
 
-## Auto-Upload
+The asset has further sections (video, logging, attachments, and so on); each field has a tooltip in the Inspector.
 
-When auto-upload is enabled:
+## Editor: Test-Result Upload
 
-1. Each test session is uploaded in the background after `TearDown()`
-2. Uploads are queued — they don't block test execution
-3. All queued uploads are drained when the test batch finishes (`RunFinished`)
-4. The server groups sessions into **test runs** (one run per batch execution)
+> **Availability (v0.8.227):** uploads are driven by diagnostic sessions, which are recorded by the internal `TestReport` and started only by the SDK's own (unshipped) test fixture. Tests in your project don't produce sessions yet, so there's nothing to upload — see [[Test Report]]. The settings and the run lifecycle below are in place for when sessions are exposed.
 
-## Manual Upload
+### Settings
 
-From **Edit > Project Settings > UI Automation**:
+**Edit > Project Settings > UI Automation**:
 
-- **Upload Latest Session** — Upload the most recent diagnostic session
-- **Upload All Sessions** — Upload all local diagnostic sessions
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Server URL** | the `BugpunchConfig` server URL | Test-result server. Override it to point at another Bugpunch server |
+| **API Key** | empty | Sent as the `X-Api-Key` header |
+| **Enable Auto-Upload** | off | Upload each session after the test |
+| **Upload Passed Tests** | on | When off, only failed sessions are uploaded |
+| **Capture Persistent Data on Failure** | on | Include `persistentDataPath` in failed sessions |
+| **Auto-Detect VCS** | on | Read Git / Plastic branch and commit into session metadata |
 
-## Programmatic Upload
+These are stored per machine in `EditorPrefs`, not in the project.
 
-```csharp
-await TestReport.UploadSession(zipPath, serverUrl, apiKey);
-```
+**Test Connection** checks the URL and key against `POST /api/auth/validate-key`. **Upload Latest Session** / **Upload All Sessions** upload local session zips manually.
 
-## Test Runs
+### Test Runs
 
-Test runs group multiple test sessions from a single batch execution:
+With auto-upload on, each Test Runner batch becomes one run on the server:
 
-- A run is created on the server when the first actual test method starts (not on suite/fixture discovery)
-- Each test session is uploaded with the run ID
-- `RunFinished` marks the run as complete
-- Stale runs (started but never finished) are auto-timed out by the server after 30 minutes
+1. The first real test method to start (not a suite or fixture) calls `POST /api/runs/start`
+2. Each finished session is queued and uploaded in the background to `POST /api/sessions/upload` (multipart, tagged with the run ID) without blocking the next test
+3. When the batch finishes, the queue is drained and `POST /api/runs/{id}/finish` closes the run
 
-## Server-Side Features
-
-The web dashboard provides:
-
-- Browse test runs with aggregated pass/fail/warn statistics
-- View individual test sessions with video playback
-- Interactive hierarchy viewer with element bounds overlay
-- Console log timeline synced with video
-- Inspector panel for hierarchy node details
-- Filter by project, branch, app version, test result
-
-## Architecture
-
-- **Unity Client** — `ServerSettings` (EditorPrefs), `AutoUploadHook` (queue + drain), `RunBatchCallbacks` (lifecycle)
-- **Server** — ASP.NET Core API with SQLite storage
-- **Web Frontend** — React + Vite viewer with video playback, hierarchy tree, console panel
+After a connection failure, uploads back off for 60 seconds instead of retrying every test.
 
 ## See Also
 
-- [[Test Report]] — Diagnostic data capture
-- [[UIAutomationTestFixture]] — Base test class
+- [[Installation]]
+- [[Test Report]] — what a diagnostic session contains
+- [[UIAutomationTestFixture]] — test base class and why it isn't shipped

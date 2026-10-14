@@ -1,180 +1,139 @@
 # Iterating Elements
 
-Loop over UI elements and perform actions on each one using `FindAll`, `FindItems`, and foreach patterns.
+Loop over UI elements and act on each one using `FindAll`, the `index` parameter on actions, `FindItems`, and reflection-path enumeration.
 
 ## FindAll
 
-Find all matching elements and iterate over them:
+`FindAll<T>(search, seconds = 10)` returns an `IEnumerable<T>` of every match (empty if nothing matched in time):
 
 ```csharp
-// Find all buttons and click each one
-var buttons = await FindAll<Button>(Type<Button>());
-foreach (var button in buttons)
-{
-    await Click(button);
-    await Wait(0.5f);
-}
-
-// Find all items matching a pattern
 var menuItems = await FindAll<Button>(Name("MenuItem_*"));
 foreach (var item in menuItems)
 {
     Debug.Log($"Found: {item.name}");
 }
-
-// Find all toggles and turn them on
-var toggles = await FindAll<Toggle>(Type<Toggle>());
-foreach (var toggle in toggles)
-{
-    if (!toggle.isOn)
-        await Click(toggle);
-}
 ```
 
-## Component Overloads
-
-All action methods accept components directly, enabling clean iteration:
+`Search.FindAll()` gives you the `GameObject`s directly:
 
 ```csharp
-// Click each button
-foreach (var button in await FindAll<Button>(Type<Button>()))
-{
-    await Click(button);
-}
+var objects = await Name("MenuItem_*").FindAll();
+Debug.Log($"{objects.Count} menu items");
+```
 
-// Double-click each item
-foreach (var item in await FindAll<Selectable>(Name("Item_*")))
-{
-    await DoubleClick(item);
-}
+## Acting on Each Element
 
-// Hold each element
-foreach (var target in await FindAll<Button>(Text("Hold Me")))
-{
-    await Hold(target, 1.0f);
-}
+Actions such as `Click`, `DoubleClick`, `Hold`, `Drag`, and `Type` take a `Search`, not a component. To act on each match, either pass an `index`, or wrap an element you already hold in a search that matches only that object.
 
-// Drag each draggable
-foreach (var draggable in await FindAll<RectTransform>(Name("Draggable_*")))
+### By Index
+
+```csharp
+var search = Type<Button>().OrderByPosition();
+var count = (await FindAll<Button>(search)).Count();
+for (int i = 0; i < count; i++)
 {
-    await Drag(draggable, new Vector2(100, 0));
+    await Click(search, index: i);
+    await Wait(0.5f);
 }
 ```
+
+Use a stable ordering (`OrderByPosition`, `OrderByName`, …) so the index refers to the same element each time.
+
+### By Element
+
+```csharp
+foreach (var toggle in await FindAll<Toggle>(Type<Toggle>()))
+{
+    if (!toggle.isOn)
+        await Click(new Search().Where(go => go == toggle.gameObject));
+}
+
+foreach (var item in await FindAll<RectTransform>(Name("Draggable_*")))
+{
+    await Drag(new Search().Where(go => go == item.gameObject), new Vector2(100, 0));
+}
+```
+
+Both forms re-run the search, so the element must still be active and on screen when the action runs.
 
 ## FindItems (Container Iteration)
 
-Find items within containers like ScrollRect, Dropdown, or LayoutGroups:
+`FindItems(containerSearch, itemSearch = null)` finds a `ScrollRect`, `Vertical`/`Horizontal`/`GridLayoutGroup`, or `Dropdown`/`TMP_Dropdown` and returns its active child items in visual order. Enumerating it yields `(Container, Item)` pairs:
 
 ```csharp
-// Iterate items in a scroll view
+// Items in a scroll view (ScrollRect.content children)
 foreach (var (container, item) in await FindItems(Name("InventoryList")))
 {
-    await Click(item);
-    await Wait(0.2f);
+    Debug.Log($"{container.name}: {item.name}");
 }
 
-// Iterate dropdown options
-foreach (var (dropdown, option) in await FindItems(Name("SettingsDropdown")))
-{
-    Debug.Log($"Option: {option.name}");
-}
+// Only items matching a filter
+var rows = await FindItems(Name("ShopList"), Name("Row_*"));
+Debug.Log($"{rows.Items.Count()} rows in {rows.ScrollRect?.name}");
 
-// Iterate grid items
-foreach (var (grid, cell) in await FindItems(Type<GridLayoutGroup>()))
+// Shortcut: container by name
+foreach (var (grid, cell) in await FindItems("InventoryGrid"))
 {
-    await Click(cell);
+    Debug.Log(cell.name);
 }
 ```
 
-## ClickScrollItems / ClickDropdownItems
+Dropdown items are only listed while the dropdown is open. To pick options, use `ClickDropdown(search, index)` or `ClickDropdown(search, "Label")`.
 
-Built-in helpers for common iteration patterns:
-
-```csharp
-// Click each item in a scroll view (auto-scrolls to each)
-await ClickScrollItems(Name("ItemList"));
-
-// Click each option in a dropdown
-await ClickDropdownItems(Name("OptionsDropdown"));
-
-// With delay between clicks
-await ClickScrollItems(Name("ItemList"), delayBetween: 500);
-await ClickDropdownItems(Name("OptionsDropdown"), delayBetween: 300);
-```
+To bring an off-screen list item into view and click it, use `ScrollToAndClick(Name("ItemList"), Text("Target Item"))`.
 
 ## Filtering During Iteration
 
-Combine FindAll with LINQ or conditions:
+`FindAll` returns a plain sequence, so LINQ works:
 
 ```csharp
-// Only interactable buttons
 var buttons = await FindAll<Button>(Type<Button>());
 foreach (var button in buttons.Where(b => b.interactable))
 {
-    await Click(button);
+    Debug.Log(button.name);
 }
 
-// Skip first N items
-var items = await FindAll<Button>(Name("Item_*"));
-foreach (var item in items.Skip(2))
+var items = (await FindAll<Button>(Name("Item_*").OrderByPosition())).ToList();
+foreach (var item in items.Skip(2).Take(5))
 {
-    await Click(item);
-}
-
-// Take only first N items
-foreach (var item in items.Take(5))
-{
-    await Click(item);
-}
-
-// Filter by component property
-var sliders = await FindAll<Slider>(Type<Slider>());
-foreach (var slider in sliders.Where(s => s.value < 0.5f))
-{
-    await DragSlider(slider, slider.value, 1.0f);
+    Debug.Log(item.name);
 }
 ```
 
-## Accessing Properties During Iteration
-
-Use reflection access on found elements:
+Or filter in the search itself. Conditions are re-evaluated on every run, so a search for "sliders below half" stops matching each slider once it has been raised:
 
 ```csharp
-// Read properties from each element
-var labels = await FindAll<TMP_Text>(Name("Label_*"));
-foreach (var label in labels)
+var lowSliders = Type<Slider>().With<Slider>(s => s.value < 0.5f).OrderByPosition();
+var n = (await lowSliders.FindAll()).Count;
+for (int i = 0; i < n; i++)
+{
+    await SetSlider(lowSliders, 1f);   // always the first remaining low slider
+}
+```
+
+## Reading Properties During Iteration
+
+Read component state directly from what `FindAll` returns:
+
+```csharp
+foreach (var label in await FindAll<TMP_Text>(Name("Label_*")))
 {
     Debug.Log($"Text: {label.text}, Color: {label.color}");
 }
-
-// Use Search.Property on each
-foreach (var item in await FindAll<Transform>(Name("Item_*")))
-{
-    var search = new Search().Name(item.name);
-    var isActive = search.Property("gameObject").Property("activeSelf").BoolValue;
-    Debug.Log($"{item.name} active: {isActive}");
-}
 ```
 
-## Static Array Iteration
+`Property()` / `GetValue<T>()` on a `Search` work only for reflection paths, not scene searches.
 
-Iterate over arrays accessed via reflection:
+## Reflection Path Iteration
+
+A `Search.Reflect` path that resolves to an array or list is enumerable; each item is itself a `Search` you can navigate:
 
 ```csharp
-// Iterate static array
 foreach (var player in Search.Reflect("GameManager.Players"))
 {
-    var name = player.Property("Name").StringValue;
-    var score = player.Property("Score").IntValue;
+    var name = player.Property("Name").GetValue<string>();
+    var score = player.Property("Score").GetValue<int>();
     Debug.Log($"{name}: {score}");
-}
-
-// Iterate inventory items
-foreach (var item in Search.Reflect("Inventory.Instance.Items"))
-{
-    var itemName = item.Property("Name").StringValue;
-    var quantity = item.Property("Quantity").IntValue;
-    Assert.Greater(quantity, 0, $"{itemName} should have positive quantity");
 }
 
 // Nested iteration
@@ -182,26 +141,20 @@ foreach (var truck in Search.Reflect("TruckManager.AllTrucks"))
 {
     foreach (var wheel in truck.Property("Wheels"))
     {
-        var health = wheel.Property("Health").FloatValue;
-        Debug.Log($"Wheel health: {health}");
+        Debug.Log($"Wheel health: {wheel.Property("Health").GetValue<float>()}");
     }
 }
 ```
 
+Null items are skipped, and a non-collection value yields itself once. Enumerating a scene search (`foreach (var x in Name("..."))`) throws — use `FindAll` instead.
+
 ## Counting and Validation
 
-Validate element counts:
-
 ```csharp
-// Assert exact count
-var items = await FindAll<Button>(Name("CartItem_*"));
-Assert.AreEqual(3, items.Count, "Should have 3 cart items");
+var cartItems = (await FindAll<Button>(Name("CartItem_*"))).ToList();
+Assert.AreEqual(3, cartItems.Count, "Should have 3 cart items");
 
-// Assert minimum count
-Assert.GreaterOrEqual(items.Count, 1, "Should have at least 1 item");
-
-// Assert all have property
-foreach (var item in items)
+foreach (var item in cartItems)
 {
     Assert.IsTrue(item.interactable, $"{item.name} should be interactable");
 }
@@ -212,19 +165,23 @@ foreach (var item in items)
 ### Test All Menu Items
 
 ```csharp
-using static ODDGames.UIAutomation.ActionExecutor;
+using NUnit.Framework;
+using System.Linq;
+using System.Threading.Tasks;
+using ODDGames.BugpunchSdk;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
-[TestFixture]
 public class MenuNavigationTest
 {
     [Test]
     public async Task TestAllMenuItems()
     {
-        var menuButtons = await FindAll<Button>(Name("Menu_*"));
+        var menu = Name("Menu_*").OrderByPosition();
+        var count = (await menu.FindAll()).Count;
 
-        foreach (var button in menuButtons)
+        for (int i = 0; i < count; i++)
         {
-            await Click(button);
+            await Click(menu, index: i);
             await Wait(0.5f);
             await Click(Text("Back"));
         }
@@ -232,51 +189,31 @@ public class MenuNavigationTest
 }
 ```
 
-### Verify All Items Loaded
+### Verify All Slots Loaded
 
 ```csharp
-using static ODDGames.UIAutomation.ActionExecutor;
+await Click(Text("Open Inventory"));
+await WaitFor(Name("InventoryPanel"));
 
-[TestFixture]
-public class InventoryTest
+var slots = Name("InventorySlot_*").OrderByPosition();
+Assert.GreaterOrEqual((await slots.FindAll()).Count, 10, "Should load at least 10 slots");
+
+for (int i = 0; i < 5; i++)
 {
-    [Test]
-    public async Task VerifyAllItemsLoaded()
-    {
-        await Click(Text("OpenInventory"));
-        await WaitFor(Name("InventoryPanel"));
-
-        var items = await FindAll<Button>(Name("InventorySlot_*"));
-        Assert.GreaterOrEqual(items.Count, 10, "Should load at least 10 slots");
-
-        // Verify each slot is clickable
-        foreach (var slot in items.Take(5))
-        {
-            await Click(slot);
-            await WaitFor(Name("ItemDetails"));
-            await Click(Text("CloseDetails"));
-        }
-    }
+    await Click(slots, index: i);
+    await WaitFor(Name("ItemDetails"));
+    await Click(Name("CloseDetails"));
 }
 ```
 
-### Process Form Fields
+### Fill Every Input
 
 ```csharp
-// Fill all input fields
-var inputs = await FindAll<TMP_InputField>(Type<TMP_InputField>());
-foreach (var input in inputs)
+var inputs = Type<TMP_InputField>().OrderByPosition();
+var count = (await inputs.FindAll()).Count;
+for (int i = 0; i < count; i++)
 {
-    await Click(input);
-    await TextInput(input, "test value");
-}
-
-// Toggle all checkboxes
-var checkboxes = await FindAll<Toggle>(Type<Toggle>());
-foreach (var checkbox in checkboxes)
-{
-    if (!checkbox.isOn)
-        await Click(checkbox);
+    await Type(inputs, "test value", index: i);
 }
 ```
 

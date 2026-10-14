@@ -1,106 +1,84 @@
 # Search.Near
 
-Find the nearest interactable UI element to a text label using pure Euclidean distance.
-
-> **Added in v1.0.29**
+Order elements by their distance to a text label, closest first.
 
 ## Overview
 
-`Near` is similar to `Adjacent` but uses simple distance calculation without alignment penalties. Use this when you want the closest element regardless of precise alignment.
+`Near` is the loose cousin of `Adjacent`: it uses plain distance with no alignment penalty, and it doesn't restrict itself to interactables. Any on-screen element that isn't the label itself (or one of the label's ancestors/descendants) matches, and results are ordered by distance to the nearest matching label. Chain a type filter to say what you're looking for.
 
 ```csharp
-// Find nearest interactable to "Settings" text (any direction)
-await Click(Near("Settings"));
+// Button closest to the "Settings" label
+await Click(Near("Settings").Type<Button>());
 
-// Find nearest interactable below "Options" text
-await Click(Near("Options", Direction.Below));
+// Interactable control below "Options"
+await Click(Near("Options", Direction.Below).Interactable());
 ```
 
 ## Syntax
 
 ```csharp
-Search.Near(string textPattern, Direction? direction = null)
-
-// Or using the static helper from ActionExecutor:
-using static ODDGames.UIAutomation.ActionExecutor;
-
+// Shortcut (using static ODDGames.BugpunchSdk.ActionExecutor)
 Near(string textPattern, Direction? direction = null)
+
+// Chainable method on any Search
+new Search().Near(string textPattern, Direction? direction = null)
 ```
 
 ### Parameters
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `textPattern` | string | Pattern to match text label (supports `*` wildcards) |
-| `direction` | Direction? | Optional direction filter: `Right`, `Left`, `Below`, `Above` |
+| `textPattern` | string | Label text pattern (supports `*` wildcards and `|` OR, case-insensitive) |
+| `direction` | Direction? | Optional: only keep elements on that side of the label (`Right`, `Left`, `Below`, `Above`) |
 
 ## Examples
 
-### Any Direction (Default)
+### Any Direction
 
 ```csharp
-// Find nearest interactable to "Settings" - searches all directions
-await Click(Near("Settings"));
-
-// Find nearest to "Center Flag" (useful for diagonal/offset layouts)
-var item = await Find<Button>(Near("Center Flag"));
+await Click(Near("Settings").Type<Button>());
+var item = await Find<Button>(Near("Center Flag").Type<Button>());
 ```
 
-### With Direction Filter
+### With a Direction
 
 ```csharp
-// Find nearest interactable below "Audio Settings"
-await ClickSlider(Near("Audio Settings", Direction.Below), 0.5f);
-
-// Find nearest to the right of "Player:"
-await TextInput(Near("Player:", Direction.Right), "TestPlayer");
+await ClickSlider(Near("Audio Settings", Direction.Below).Type<Slider>(), 0.5f);
+await TextInput(Near("Player:", Direction.Right).Type<TMP_InputField>(), "TestPlayer");
 ```
 
 ### Wildcard Patterns
 
 ```csharp
-// Find nearest to any text containing "Volume"
-await ClickSlider(Near("*Volume*"), 0.8f);
+await ClickSlider(Near("*Volume*").Type<Slider>(), 0.8f);
 ```
 
 ## Near vs Adjacent
 
 | Feature | `Near` | `Adjacent` |
 |---------|--------|------------|
-| Distance calculation | Pure Euclidean | Weighted with alignment |
-| Alignment preference | None | Same row/column preferred |
-| Best for | Diagonal layouts, loose spacing | Form inputs, tight alignment |
-| Direction parameter | Optional | Optional (default: Right) |
+| Candidates | Any on-screen element (filter with `Type<T>()`/`Interactable()`) | Interactable `Selectable`s only |
+| Distance | Centre-to-centre; edge-to-edge when a direction is given | Edge-to-edge plus 3× misalignment |
+| Result | Every candidate, ordered closest first | Only the single best control per label |
+| Direction | Optional | Defaults to `Right` |
 
-### When to Use Near
-
-- Elements aren't strictly aligned with labels
-- Diagonal or offset layouts
-- You want the absolutely closest element
-- Direction doesn't matter
-
-### When to Use Adjacent
-
-- Traditional form layouts (label: input)
-- Elements are aligned horizontally or vertically
-- You want elements on the same row/column prioritized
+Use `Near` for diagonal or loosely spaced layouts; use `Adjacent` for label/control rows and columns.
 
 ## How It Works
 
-1. Finds all `Text` and `TMP_Text` components matching the pattern
-2. For each matching text, calculates the center position
-3. Finds all interactable components
-4. If direction is specified, filters to only elements in that direction
-5. Returns the element with the smallest Euclidean distance
+1. Finds every active `TMP_Text` / legacy `Text` matching the pattern with a non-empty screen rect.
+2. For each candidate with non-empty screen bounds, computes the distance to every matching label it isn't related to (not the label, its ancestor, or its descendant):
+   - no direction: between the two centres;
+   - with a direction: between the facing edges, skipping labels the candidate's centre isn't on the requested side of.
+3. Keeps the smallest distance; candidates with no qualifying label don't match.
+4. Orders matches by that distance, closest first.
+
+`Near` sets the search's ordering. A later `OrderBy…`/`Randomize` call replaces it, while `First()`/`Last()` keep it. Negating it with `Not.Near(...)` filters but does not order.
 
 ## Chaining
 
 ```csharp
-// Find nearest slider and ensure it's interactable
-await ClickSlider(
-    Near("Volume").Type<Slider>().Interactable(),
-    0.75f
-);
+await ClickSlider(Near("Volume").Type<Slider>().Interactable(), 0.75f);
 ```
 
 ## Related Pages

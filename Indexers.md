@@ -1,245 +1,142 @@
 # Indexers
 
-Access array elements, list items, and dictionary values using indexer syntax on static paths and property results.
+Access array elements, list items, and dictionary values on `Search.Reflect` paths.
 
 ## Overview
 
-Indexers provide three ways to access collection elements:
+Indexers work only on reflection paths (`Search.Reflect(...)` and the `Reflect(...)` shortcut) — calling them on a scene search throws `InvalidOperationException`. There are three equivalent styles:
 
-1. **Index() method** - Explicit method calls
-2. **C# indexer syntax** - Native `[]` operator
-3. **Inline syntax** - Indexers embedded in path strings
+1. **`Index()` method** — explicit calls
+2. **C# indexer** — the `[]` operator on a `Search`
+3. **Inline** — indexers inside the path string
 
-All methods work with:
-- Arrays (`string[]`, `int[]`, etc.)
-- Lists (`List<T>`)
-- Dictionaries (`Dictionary<TKey, TValue>`)
-- Any type with an indexer property
+Each step returns a new `Search` wrapping the value; read it with `GetValue<T>()` (or `.Value` for the raw object).
+
+Supported targets:
+- Arrays (single-dimension; use chained indexers for jagged arrays)
+- `IList` (e.g. `List<T>`)
+- `IDictionary` with string keys
+- Any type with an `int` or `string` indexer property
 
 ## Index() Method
 
 ### Integer Index
 
-Access array or list elements by position:
-
 ```csharp
-// Access first item in array
 var first = Search.Reflect("Inventory.Items").Index(0);
-var name = first.Property("Name").StringValue;
+var name = first.Property("Name").GetValue<string>();
 
-// Access list element
-var player = Search.Reflect("GameManager.Players").Index(1);
-var score = player.Property("Score").IntValue;
-
-// Chain with property navigation
 var weaponDamage = Search.Reflect("Player.Inventory")
     .Property("Weapons")
     .Index(0)
     .Property("Damage")
-    .IntValue;
+    .GetValue<int>();
 ```
 
 ### String Key
 
-Access dictionary values by key:
-
 ```csharp
-// Access dictionary value
-var volume = Search.Reflect("Config.Settings").Index("volume").FloatValue;
+var volume = Search.Reflect("Config.Settings").Index("volume").GetValue<float>();
 
-// Access complex dictionary value
-var player = Search.Reflect("PlayerManager.PlayersByName").Index("Player1");
-var health = player.Property("Health").FloatValue;
-
-// Chain dictionary access with properties
 var teamScore = Search.Reflect("LeaderBoard.Teams")
     .Index("RedTeam")
     .Property("TotalScore")
-    .IntValue;
+    .GetValue<int>();
 ```
 
 ## C# Indexer Syntax
 
-Use native C# indexer syntax for cleaner, more readable code:
-
-### Integer Indexing
+`search[i]` and `search["key"]` are the same as `Index(i)` / `Index("key")`:
 
 ```csharp
-// Array/list access with []
 var weapon = Search.Reflect("Player.Inventory").Property("Weapons")[0];
-var damage = weapon.Property("Damage").IntValue;
+var damage = weapon.Property("Damage").GetValue<int>();
 
-// Equivalent to Index() method
-var same = Search.Reflect("Player.Inventory").Property("Weapons").Index(0);
-```
+var music = Search.Reflect("Config.Settings")["musicVolume"].GetValue<float>();
 
-### String Indexing
-
-```csharp
-// Dictionary access with []
-var value = Search.Reflect("Config.Settings")["musicVolume"].FloatValue;
-
-// Player lookup
-var player = Search.Reflect("Game.Players")["Player1"];
-```
-
-### Chained Indexers
-
-```csharp
-// 2D array access
-var cell = Search.Reflect("Grid.Cells")[2][3].Property("Value").IntValue;
-
-// Nested collections
-var score = Search.Reflect("Tournament.Brackets")[0][2].Property("Score").IntValue;
+// Jagged arrays / nested lists
+var cell = Search.Reflect("Grid.Cells")[2][3].Property("Value").GetValue<int>();
 ```
 
 ## Inline Indexer Syntax
 
-Include indexers directly in the path string for compact expressions:
-
-### Array/List Index
+Put indexers straight into the path. String keys take single or double quotes:
 
 ```csharp
-// Single index in path
-var name = Search.Reflect("Game.Players[0].Name").StringValue;
+var name = Search.Reflect("Game.Players[0].Name").GetValue<string>();
+var damage = Search.Reflect("Player.Inventory.Weapons[2].Damage").GetValue<int>();
 
-// Multiple segments with index
-var damage = Search.Reflect("Player.Inventory.Weapons[2].Damage").IntValue;
+var volume = Search.Reflect("Config.Settings[\"volume\"]").GetValue<float>();
+var music = Search.Reflect("Config.Settings['music']").GetValue<float>();
+
+// Chained and mixed
+var cell = Search.Reflect("Grid.Data[1][2]").GetValue<int>();
+var score = Search.Reflect("Game.Teams[0].Players[2].Score").GetValue<int>();
+var item = Search.Reflect("Inventory.Categories['weapons'][0].Name").GetValue<string>();
 ```
 
-### Dictionary Key
+## Sub-Paths in GetValue
 
-Use quotes (single or double) around string keys:
+`Property(name)` takes a single member name. For a dotted path with indexers from an intermediate value, pass a sub-path to `GetValue<T>`:
 
 ```csharp
-// Double quotes
-var volume = Search.Reflect("Config.Settings[\"volume\"]").FloatValue;
-
-// Single quotes (cleaner for C# strings)
-var music = Search.Reflect("Config.Settings['music']").FloatValue;
+var player = Search.Reflect("Game.Instance").Property("Player");
+var damage = player.GetValue<int>("Inventory.Weapons[0].Stats.Damage");
+var enabled = player.GetValue<bool>("Settings[\"audio\"].Enabled");
 ```
 
-### Chained Inline Indexers
+## Nested Types
+
+Reach static members of nested types with dots or CLR `+` syntax:
 
 ```csharp
-// 2D array
-var cell = Search.Reflect("Grid.Data[1][2]").IntValue;
+var maxPlayers = Search.Reflect("GameConfig.Settings.MaxPlayers").GetValue<int>();
+var same = Search.Reflect("GameConfig+Settings.MaxPlayers").GetValue<int>();
 
-// Complex path with multiple indexers
-var score = Search.Reflect("Game.Teams[0].Players[2].Score").IntValue;
-
-// Mixed dictionary and array
-var item = Search.Reflect("Inventory.Categories['weapons'][0].Name").StringValue;
-```
-
-## Property() with Indexers
-
-Use indexer syntax within `.Property()` calls:
-
-```csharp
-// Access indexed property
-var item = Search.Reflect("Inventory").Property("Items[0]");
-var name = item.Property("Name").StringValue;
-
-// Dictionary in Property
-var setting = Search.Reflect("Config").Property("Settings[\"audio\"]");
-var enabled = setting.Property("Enabled").BoolValue;
-
-// Complex property path with indexer
-var weapon = Search.Reflect("Player")
-    .Property("Inventory.Weapons[0]")
-    .Property("Stats.Damage")
-    .IntValue;
-```
-
-## Nested Type Access
-
-Access static fields on nested types using dot notation:
-
-```csharp
-// Dot syntax (recommended - cleaner)
-var maxPlayers = Search.Reflect("GameConfig.Settings.MaxPlayers").IntValue;
-
-// CLR nested type syntax (also works)
-var same = Search.Reflect("GameConfig+Settings.MaxPlayers").IntValue;
-
-// Combined with indexers
 var defaultWeapon = Search.Reflect("PlayerDefaults.Equipment.Weapons[0]");
 ```
 
 ## Error Handling
 
-### Out of Range
-
-Throws `IndexOutOfRangeException` for invalid array/list indices:
-
-```csharp
-// Throws if array has fewer than 100 elements
-var item = Search.Reflect("Items").Index(99);
-```
-
-### Missing Key
-
-Throws `KeyNotFoundException` for missing dictionary keys:
+| Situation | Exception |
+|-----------|-----------|
+| Index outside an array/list | `IndexOutOfRangeException` |
+| Missing dictionary key | `KeyNotFoundException` |
+| Target has no matching indexer (e.g. a `string`) | `InvalidOperationException` |
+| Indexer used on a scene search (`Name(...)[0]`) | `InvalidOperationException` |
 
 ```csharp
-// Throws if key doesn't exist
-var value = Search.Reflect("Settings").Index("nonexistent");
-```
-
-### Type Mismatch
-
-Throws `InvalidOperationException` if the target doesn't support indexing:
-
-```csharp
-// Throws - strings don't support Index()
-var bad = Search.Reflect("Player.Name").Index(0);
+var item = Search.Reflect("Items").Index(99);          // throws if fewer than 100 items
+var value = Search.Reflect("Settings").Index("nope");   // throws if key missing
+var bad = Search.Reflect("Player.Name").Index(0);       // throws: string has no Item indexer
 ```
 
 ## Common Patterns
 
-### Iterating with Index
-
-```csharp
-// Access multiple items by index
-for (int i = 0; i < 3; i++)
-{
-    var player = Search.Reflect("Game.Players").Index(i);
-    Debug.Log(player.Property("Name").StringValue);
-}
-```
-
 ### Validating Collection Contents
 
 ```csharp
-// Check specific items exist and have correct values
-Assert.AreEqual("Sword",
-    Search.Reflect("Inventory.Weapons[0].Name").StringValue);
-Assert.Greater(
-    Search.Reflect("Inventory.Weapons[0].Damage").IntValue, 0);
+Assert.AreEqual("Sword", Search.Reflect("Inventory.Weapons[0].Name").GetValue<string>());
+Assert.Greater(Search.Reflect("Inventory.Weapons[0].Damage").GetValue<int>(), 0);
 ```
 
-### Dictionary Lookup in Tests
+### Dictionary Lookup
 
 ```csharp
-// Verify player data by ID
 var playerData = Search.Reflect("PlayerDB.Players")["player123"];
-Assert.AreEqual("TestPlayer", playerData.Property("Name").StringValue);
-Assert.AreEqual(100, playerData.Property("Score").IntValue);
+Assert.AreEqual("TestPlayer", playerData.Property("Name").GetValue<string>());
+Assert.AreEqual(100, playerData.Property("Score").GetValue<int>());
 ```
 
-### Nested Data Access
+### Deep Data
 
 ```csharp
-// Access deeply nested game data
-var bossHealth = Search.Reflect("DungeonManager.Levels[2].Rooms[5].Boss.Health").FloatValue;
-
-// Access localization
-var text = Search.Reflect("Localization.Strings['en']['welcome_message']").StringValue;
+var bossHealth = Search.Reflect("DungeonManager.Levels[2].Rooms[5].Boss.Health").GetValue<float>();
+var text = Search.Reflect("Localization.Strings['en']['welcome_message']").GetValue<string>();
 ```
 
 ## Related Pages
 
 - [[Reflection Access]] - Static path fundamentals
-- [[Search Queries]] - Finding UI elements
+- [[Iterating Elements]] - Looping over collections
 - [[Assertions]] - Validating game state

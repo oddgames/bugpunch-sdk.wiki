@@ -1,13 +1,23 @@
 # Installation
 
-Install UIAutomation via Unity Package Manager using a git URL.
+Install Bugpunch via Unity Package Manager using a git URL. The package repository is public — no token or scoped registry needed.
 
 ## Requirements
 
-- Unity 2022.3 or later
-- Input System Package (New Input System)
-- TextMeshPro
-- Custom NUnit (`com.unity.ext.nunit`) — installed automatically as a dependency
+- Unity 6000.3 or later
+- Input System package with **Active Input Handling** set to the new Input System (see below)
+
+These dependencies are declared in the package's `package.json` and resolve automatically from the Unity Registry:
+
+| Package | Version |
+|---------|---------|
+| `com.unity.inputsystem` | 1.7.0 |
+| `com.unity.textmeshpro` | 3.0.0 |
+| `com.unity.ext.nunit` | 2.0.5 |
+| `com.unity.recorder` | 5.0.0 |
+| `com.unity.nuget.newtonsoft-json` | 3.2.1 |
+| `com.unity.nuget.mono-cecil` | 1.11.6 |
+| `com.unity.webrtc` | 3.0.0 |
 
 ## Package Manager Installation
 
@@ -16,7 +26,7 @@ Install UIAutomation via Unity Package Manager using a git URL.
 3. Select **Add package from git URL...**
 4. Enter:
    ```
-   https://github.com/oddgames/ui-automation.git?path=package#v1.1.1
+   https://github.com/oddgames/bugpunch-sdk.git#v0.8.227
    ```
 5. Click **Add**
 
@@ -27,41 +37,55 @@ Add to your `Packages/manifest.json`:
 ```json
 {
   "dependencies": {
-    "au.com.oddgames.uiautomation": "https://github.com/oddgames/ui-automation.git?path=package#v1.1.1"
+    "au.com.oddgames.bugpunch": "https://github.com/oddgames/bugpunch-sdk.git#v0.8.227"
   }
 }
 ```
 
 ## Version Pinning
 
-Pin to a specific version using git tags:
+Every release is a git tag (`vX.Y.Z`). Pin to a tag so the package only changes when you change the URL:
 
 ```
-https://github.com/oddgames/ui-automation.git?path=package#v1.1.1
+https://github.com/oddgames/bugpunch-sdk.git#v0.8.227
 ```
 
-Or use latest (not recommended for production):
-
-```
-https://github.com/oddgames/ui-automation.git?path=package
-```
+Omitting the tag tracks the default branch, which is not recommended for production projects.
 
 ## Input System Setup
 
-UIAutomation requires the new Input System. Ensure your project is configured:
+All actions inject events through the Input System, so your project must use it:
 
 1. **Edit > Project Settings > Player**
 2. Under **Other Settings > Configuration**
-3. Set **Active Input Handling** to **Input System Package (New)**
+3. Set **Active Input Handling** to **Input System Package (New)** (or **Both**)
 
-If using both old and new:
-- Set to **Both** (but New is recommended for UIAutomation)
+UI that should receive injected clicks needs an `EventSystem` with an `InputSystemUIInputModule`.
+
+## Test Assembly
+
+The runtime ships as a precompiled, auto-referenced DLL (`ODDGames.Bugpunch.dll`), so a PlayMode test assembly only needs the usual test references. An asmdef like this works:
+
+```json
+{
+    "name": "MyGame.Tests.PlayMode",
+    "references": [
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
+```
 
 ## Verify Installation
 
 After installation, verify:
 
-1. The `ODDGames.UIAutomation` namespace is available
+1. The `ODDGames.BugpunchSdk` namespace is available
 2. You can use the static `ActionExecutor` class
 3. No compilation errors in the Console
 
@@ -69,7 +93,8 @@ After installation, verify:
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
-using static ODDGames.UIAutomation.ActionExecutor;
+using ODDGames.BugpunchSdk;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
 [TestFixture]
 public class VerifyInstallTests
@@ -77,11 +102,15 @@ public class VerifyInstallTests
     [Test]
     public async Task VerifyInstall()
     {
-        Debug.Log("UIAutomation is installed correctly!");
-        await Wait(seconds: 1);
+        Debug.Log($"Bugpunch {Bugpunch.SdkVersion} is installed");
+        await Wait(1f);
     }
 }
 ```
+
+## Runtime Configuration
+
+The UI automation API works without any configuration. Crash reporting, the Remote IDE and test-session upload need a `BugpunchConfig` asset — see [[Server Integration]].
 
 ## Troubleshooting
 
@@ -89,26 +118,23 @@ public class VerifyInstallTests
 
 Error: `The type or namespace 'InputSystem' does not exist`
 
-Solution: Install Input System package:
+The Input System package normally installs as a dependency. If it was removed, add it back to `Packages/manifest.json`:
 ```json
-"com.unity.inputsystem": "1.7.0"
+{
+  "dependencies": {
+    "com.unity.inputsystem": "1.7.0"
+  }
+}
 ```
 
-### Missing TextMeshPro
+### Clicks Do Nothing
 
-Error: `The type or namespace 'TMPro' could not be found`
+- Check **Active Input Handling** includes the new Input System
+- Check the scene's `EventSystem` uses `InputSystemUIInputModule`, not `StandaloneInputModule`
 
-Solution: Install TextMeshPro:
-```json
-"com.unity.textmeshpro": "3.0.0"
-```
+### Git Errors
 
-### Git Authentication
-
-If you get authentication errors, ensure you have:
-- Git installed and in PATH
-- SSH keys configured (for SSH URLs)
-- Or use HTTPS with credentials
+Unity resolves the package with the `git` command line. Make sure Git is installed and on your `PATH`, then reopen Unity.
 
 ## Next Steps
 

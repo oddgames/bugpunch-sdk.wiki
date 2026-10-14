@@ -2,22 +2,19 @@
 
 Find UI elements by their displayed text content.
 
-> **Note**: In v1.0.29+, the `By` prefix was removed. Use `Text()` instead of `ByText()`.
-
-> **Breaking Change (v1.0.38)**: `Text()` now matches only the element with the text component directly attached. To find parent containers (like buttons) containing text, use `HasChild(Text(...))` or `HasDescendant(Text(...))`. See [[Search.Hierarchy]] for details.
+`Text()` matches only the GameObject that carries the text component itself — not a parent button containing it. To find the container, use `HasChild(Text(...))` or `HasDescendant(Text(...))` (see [[Search.Hierarchy]]).
 
 ## Syntax
 
 ```csharp
-using static ODDGames.UIAutomation.ActionExecutor;
+// Shortcut (using static ODDGames.BugpunchSdk.ActionExecutor)
+Text(string pattern)
 
-Search.Text(string pattern, bool ignoreCase = true)
+// Chainable method on any Search
+new Search().Text(string pattern, bool ignoreCase = true)
 
-// Or using the static helper from ActionExecutor:
-Text(string pattern, bool ignoreCase = true)
-
-// Or implicit string conversion:
-"pattern"
+// Constructor shorthand for new Search().Text(pattern)
+new Search(string textPattern)
 ```
 
 ### Parameters
@@ -25,170 +22,99 @@ Text(string pattern, bool ignoreCase = true)
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `pattern` | string | Text pattern to match (supports `*` wildcards and `|` OR) |
-| `ignoreCase` | bool | If `true` (default), matching is case-insensitive |
+| `ignoreCase` | bool | If `true` (default), matching is case-insensitive. Only on the chainable method. |
 
 ## Supported Text Components
 
-- `UnityEngine.UI.Text` (Legacy UI)
-- `TMPro.TMP_Text` (TextMeshPro)
-- `TMPro.TextMeshProUGUI` (TextMeshPro UI)
+- `TMPro.TMP_Text` (covers `TextMeshProUGUI` and `TextMeshPro`)
+- `UnityEngine.UI.Text` (legacy UI)
 
 ## Examples
 
 ### Basic Text Matching
 
 ```csharp
-// Click button with exact text "Submit"
+// Click the element showing exactly "Submit" (ignoring case)
 await Click(Text("Submit"));
 
-// Using implicit string conversion (equivalent)
-await Click("Submit");
-
-// Wait for text to appear
-await Wait(Text("Loading Complete"), seconds: 10);
+// Wait up to 10 s for text to appear
+await WaitFor(Text("Loading Complete"), 10f);
 ```
+
+Clicking a label taps its screen position, which normally lands on the button underneath.
 
 ### Wildcard Patterns
 
 ```csharp
-// Match text starting with "Level"
+// Text starting with "Level"
 await Click(Text("Level*"));
 
-// Match text ending with "..."
-await Wait(Text("*..."));
+// Text ending with "..."
+await WaitFor(Text("*..."));
 
-// Match text containing "Error"
-await Wait(Text("*Error*"), seconds: 5);
+// Text containing "Error"
+await WaitFor(Text("*Error*"), 5f);
 ```
 
 ### OR Patterns
 
 ```csharp
-// Match "OK" or "Okay" or "Confirm"
 await Click(Text("OK|Okay|Confirm"));
-
-// Combine with wildcards
 await Click(Text("*Yes*|*OK*|*Confirm*"));
 ```
 
-### Finding Text Components
+### Reading Text Components
 
 ```csharp
-// Get the Text component to read its value
 var label = await Find<Text>(Text("Score:*"));
 Debug.Log($"Found: {label.text}");
 
-// Get TMP_Text component
 var tmpLabel = await Find<TMP_Text>(Text("Player*"));
-```
 
-## Implicit String Conversion
-
-Plain strings passed to test actions are automatically converted to `Text()`:
-
-```csharp
-// These are all equivalent:
-await Click("Play");
-await Click(Text("Play"));
-await Click(new Search("Play"));
-
-// Wildcards work with implicit conversion too:
-await Click("Level *");
+// Or read the text directly
+string score = await GetValue<string>(Text("Score:*"));
 ```
 
 ## Finding Parent Containers by Text
 
-`Text()` matches only elements with text components directly attached. To find parent containers (like buttons) that contain text:
-
 ```csharp
-// Find a button that contains "Submit" text
-await Click(HasChild(Text("Submit")).Type<Button>());
+// Button whose immediate child shows "Submit"
+await Click(Type<Button>().HasChild(Text("Submit")));
 
-// Or using HasDescendant for deeper nesting:
-await Click(HasDescendant(Text("Play")).Type<Button>());
+// Button with the label nested deeper
+await Click(Type<Button>().HasDescendant(Text("Play")));
 
 // Button
 //   └── TextContainer
-//         └── Text ("Play")  ← Text() matches this
-// HasDescendant(Text("Play")).Type<Button>() matches the Button
+//         └── Label ("Play")   ← Text("Play") matches this
+// Type<Button>().HasDescendant(Text("Play")) matches the Button
 ```
 
-### Migration from v1.0.37 and earlier
-
-```csharp
-// OLD (v1.0.37): Text() would match parent button containing text
-await Click(Text("Submit"));
-
-// NEW (v1.0.38+): Use HasChild or HasDescendant
-await Click(HasChild(Text("Submit")));
-// Or with explicit type:
-await Click(HasChild(Text("Submit")).Type<Button>());
-```
+`Find<T>` also walks to parents, so `Find<Toggle>(Text("Enable Notifications"))` returns the toggle that owns the label.
 
 ## Case Sensitivity
 
-By default, text matching is case-insensitive:
+`Text("Submit")` matches "Submit", "SUBMIT" and "submit". For exact case, use the chainable method:
 
 ```csharp
-await Click("Submit");   // Matches "Submit", "SUBMIT", "submit"
-```
-
-To require exact case matching, pass `ignoreCase: false`:
-
-```csharp
-await Click(Text("Submit", ignoreCase: false));  // Only matches "Submit"
+await Click(new Search().Text("Submit", ignoreCase: false));  // Only "Submit"
 ```
 
 ## Chaining
 
-Combine with other conditions:
-
 ```csharp
-// Find text on an interactable button
-await Click(
-    Text("Submit")
-        .With<Button>(b => b.interactable)
-);
+// Label inside a specific panel
+await Click(Text("Submit").HasAncestor("LoginPanel"));
 
-// Find text within a specific type of component
-var toggle = await Find<Toggle>(Text("Enable Notifications"));
-
-// Find text in specific screen region
+// Label in a screen region
 await Click(Text("Next").InRegion(ScreenRegion.BottomRight));
-```
-
-## Migration History
-
-### From v1.0.23 (prefix change)
-
-```csharp
-// Old API
-await Click(Text("Submit"));
-
-// New API (v1.0.29+)
-await Click("Submit");
-```
-
-### From v1.0.37 (behavior change)
-
-In v1.0.38, `Text()` no longer matches parent elements containing text. Use `HasChild()` or `HasDescendant()`:
-
-```csharp
-// v1.0.37 and earlier: Text() matched parent buttons
-await Click(Text("Submit").Type<Button>());
-
-// v1.0.38+: Use HasChild to find parents by text content
-await Click(HasChild(Text("Submit")).Type<Button>());
-
-// Or HasDescendant for deeper nesting
-await Click(HasDescendant(Text("Submit")).Type<Button>());
 ```
 
 ## Best Practices
 
-1. **Use exact text when possible** - More reliable than wildcards
+1. **Use exact text when possible** - more reliable than wildcards
 2. **Include punctuation** - "Username:" is more specific than "Username"
-3. **Consider localization** - Text may change, consider using `Name` for stable identifiers
+3. **Consider localization** - text changes per language; use `Name` for stable identifiers
 
 ## Related Pages
 

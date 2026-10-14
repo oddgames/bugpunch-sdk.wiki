@@ -2,83 +2,65 @@
 
 Find GameObjects by their component type.
 
-> **Note**: In v1.0.29+, the `By` prefix was removed. Use `Type<T>()` instead of `ByType<T>()`.
-
 ## Syntax
 
 ```csharp
-using static ODDGames.UIAutomation.ActionExecutor;
-
-Search.Type<T>() where T : Component
-
-// Or using the static helper from ActionExecutor:
-Type<T>()
-
-// String-based type name matching:
+// Shortcuts (using static ODDGames.BugpunchSdk.ActionExecutor)
+Type<T>() where T : Component
 Type(string typeName)
+
+// Chainable methods on any Search
+new Search().Type<T>()
+new Search().Type(string typeName)
 ```
+
+`Type<T>()` matches objects that have a `T` (or subclass) component directly on them. `Type(typeName)` matches if any component's short type name (e.g. `Button`, `TMP_InputField`) matches the pattern; wildcards and `|` work, case-insensitive.
 
 ## Examples
 
 ### Finding by Component Type
 
 ```csharp
-// Find any Button in the scene
 var button = await Find<Button>(Type<Button>());
-
-// Find any Slider
 var slider = await Find<Slider>(Type<Slider>());
-
-// Find any InputField
 var input = await Find<TMP_InputField>(Type<TMP_InputField>());
 ```
 
 ### String-Based Type Matching
 
 ```csharp
-// Match by type name (supports wildcards)
+// Useful for game types you can't reference from the test assembly
 await Click(Type("*Button*"));
 await Click(Type("TMP_*"));
+await Click(Type("ShopItemView"));
 ```
 
 ### Finding All of a Type
 
 ```csharp
-// Get all buttons in the scene
-var buttons = await FindAll<Button>(Type<Button>());
+// FindAll<T> returns IEnumerable<T>
+var buttons = (await FindAll<Button>(Type<Button>())).ToList();
 Debug.Log($"Found {buttons.Count} buttons");
-
-// Get all toggles
-var toggles = await FindAll<Toggle>(Type<Toggle>());
 ```
 
 ## Combining with Other Conditions
 
-`Type` is most useful when combined with additional filters:
-
 ```csharp
-// Find a Button that's interactable
-var activeButton = await Find<Button>(
-    Type<Button>()
-        .With<Button>(b => b.interactable)
-);
+// Interactable button
+var activeButton = await Find<Button>(Type<Button>().Interactable());
 
-// Find a Slider with value > 0.5
-var slider = await Find<Slider>(
-    Type<Slider>()
-        .With<Slider>(s => s.value > 0.5f)
-);
+// Slider with value > 0.5
+var slider = await Find<Slider>(Type<Slider>().With<Slider>(s => s.value > 0.5f));
 
-// Find an empty InputField
+// Empty input field
 var emptyInput = await Find<TMP_InputField>(
-    Type<TMP_InputField>()
-        .With<TMP_InputField>(f => string.IsNullOrEmpty(f.text))
+    Type<TMP_InputField>().With<TMP_InputField>(f => string.IsNullOrEmpty(f.text))
 );
 
-// Find first button by screen position
+// First button by screen position (top-to-bottom, then left-to-right)
 await Click(Type<Button>().First());
 
-// Find button in specific region
+// Button in the center of the screen
 await Click(Type<Button>().InRegion(ScreenRegion.Center));
 ```
 
@@ -93,7 +75,7 @@ await Click(Type<Button>().InRegion(ScreenRegion.Center));
 
 ## Use Cases
 
-### Testing All Buttons Are Clickable
+### Checking Every Button Is Interactable
 
 ```csharp
 var buttons = await FindAll<Button>(Type<Button>());
@@ -103,11 +85,9 @@ foreach (var button in buttons)
 }
 ```
 
-### Finding First Available Input
+### Typing into the First Input
 
 ```csharp
-// Click the first input field (by screen position)
-await Click(Type<TMP_InputField>().First());
 await TextInput(Type<TMP_InputField>().First(), "test input");
 ```
 
@@ -116,18 +96,10 @@ await TextInput(Type<TMP_InputField>().First(), "test input");
 ```csharp
 var sliders = await FindAll<Slider>(Type<Slider>());
 var toggles = await FindAll<Toggle>(Type<Toggle>());
-Debug.Log($"Settings panel has {sliders.Count} sliders and {toggles.Count} toggles");
+Debug.Log($"Settings panel has {sliders.Count()} sliders and {toggles.Count()} toggles");
 ```
 
-## Migration from v1.0.23
-
-```csharp
-// Old API (deprecated)
-Search.ByType<Button>()
-
-// New API (v1.0.29+)
-Type<Button>()
-```
+`FindAll` returns an empty sequence (it doesn't throw) when nothing matches within the timeout.
 
 ## Related Pages
 

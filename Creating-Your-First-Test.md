@@ -1,16 +1,16 @@
 # Creating Your First Test
 
-Step-by-step guide to creating and running your first UIAutomation test.
+Step-by-step guide to creating and running your first Bugpunch UI test.
 
 ## Test Structure
 
-UIAutomation tests use Unity's standard NUnit test framework with async/await:
+Bugpunch tests are ordinary Unity Test Framework PlayMode tests written as `async Task` methods. There is no special base class or attribute to inherit — just NUnit plus the static `ActionExecutor` helpers:
 
 ```csharp
 using System.Threading.Tasks;
 using NUnit.Framework;
-using UnityEngine.TestTools;
-using static ODDGames.UIAutomation.ActionExecutor;
+using UnityEngine.SceneManagement;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
 [TestFixture]
 public class MyTests
@@ -18,22 +18,22 @@ public class MyTests
     [Test]
     public async Task MyFirstTest()
     {
-        await LoadScene("MainMenuScene");
+        await SceneManager.LoadSceneAsync("MainMenuScene");
         await Click(Name("PlayButton"));
-        await WaitFor(Name("GameScene"), seconds: 5);
+        await WaitFor(Name("GameHUD"), timeout: 5);
     }
 }
 ```
 
 ## Understanding `using static`
 
-The `using static ODDGames.UIAutomation.ActionExecutor;` directive imports all static members directly into your test class. This means you can write:
+The `using static ODDGames.BugpunchSdk.ActionExecutor;` directive imports all static members directly into your test class. This means you can write:
 
 ```csharp
 // With 'using static' - clean and readable
 await Click(Name("Button"));
 await TextInput(Adjacent("Username:"), "test");
-await WaitFor(Text("Welcome"), seconds: 5);
+await WaitFor(Text("Welcome"), timeout: 5);
 ```
 
 Instead of:
@@ -42,15 +42,16 @@ Instead of:
 // Without 'using static' - verbose
 await ActionExecutor.Click(ActionExecutor.Name("Button"));
 await ActionExecutor.TextInput(ActionExecutor.Adjacent("Username:"), "test");
-await ActionExecutor.WaitFor(ActionExecutor.Text("Welcome"), seconds: 5);
+await ActionExecutor.WaitFor(ActionExecutor.Text("Welcome"), timeout: 5);
 ```
 
 The static import gives you direct access to:
 - **Search helpers**: `Name()`, `Text()`, `Type<T>()`, `Adjacent()`, `Near()`, `Path()`, `Tag()`, `Texture()`, `Any()`, `Reflect()`
-- **Actions**: `Click()`, `DoubleClick()`, `Hold()`, `TextInput()`, `Drag()`, `DragTo()`, `Swipe()`, `Scroll()`
-- **Waits**: `Wait()`, `WaitFor()`, `WaitFramerate()`
-- **Finders**: `Find<T>()`, `FindAll<T>()`, `ScrollTo()`
-- **Scene**: `LoadScene()`
+- **Actions**: `Click()`, `DoubleClick()`, `Hold()`, `TextInput()`, `Type()`, `Drag()`, `DragTo()`, `Swipe()`, `Scroll()`, `ScrollTo()`
+- **Waits**: `Wait()`, `WaitFor()`, `WaitForNot()`, `SceneChange()`, `WaitForStableFrameRate()`
+- **Finders**: `Find<T>()`, `FindAll<T>()`, `FindItems()`, `GetValue<T>()`
+
+Every action takes a `Search`. Strings are not converted to searches implicitly — write `Click(Text("Play"))` or `Click(Name("PlayButton"))`, not `Click("Play")`.
 
 ## 1. Create the Test Script
 
@@ -60,8 +61,7 @@ Create a new C# script in your project's `Assets/Tests/PlayMode/` folder:
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.TestTools;
-using static ODDGames.UIAutomation.ActionExecutor;
+using static ODDGames.BugpunchSdk.ActionExecutor;
 
 [TestFixture]
 public class MyFirstTests
@@ -70,7 +70,7 @@ public class MyFirstTests
     public async Task MyFirstTest()
     {
         Debug.Log("Test started!");
-        await Wait(seconds: 1);
+        await Wait(1f);
         Debug.Log("Test completed!");
     }
 }
@@ -78,60 +78,70 @@ public class MyFirstTests
 
 ## 2. Set Up Test Assembly
 
-Ensure you have a test assembly definition:
+Create `Assets/Tests/PlayMode/Tests.asmdef` referencing:
+- `UnityEngine.TestRunner`
+- `Unity.InputSystem`
+- `Unity.TextMeshPro`
 
-1. Create `Assets/Tests/PlayMode/Tests.asmdef`
-2. Configure it to reference:
-   - `ODDGames.UIAutomation`
-   - `UnityEngine.TestRunner`
-   - `nunit.framework`
+and add `UNITY_INCLUDE_TESTS` to its define constraints. The Bugpunch runtime DLL is auto-referenced, so it does not need to be listed. See [[Installation#test-assembly]] for a full example.
 
 ## 3. Run the Test
 
 1. Open **Window > General > Test Runner**
-2. Select **PlayMode** tab
+2. Select the **PlayMode** tab
 3. Click **Run All** or select your test and click **Run Selected**
 
 ## Basic Test Example
 
-Here's a simple test that navigates a menu:
+A test that navigates a menu:
 
 ```csharp
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine.SceneManagement;
+using static ODDGames.BugpunchSdk.ActionExecutor;
+
 [TestFixture]
 public class NavigationTests
 {
     [Test]
     public async Task UserCanAccessSettings()
     {
-        await LoadScene("MainMenuScene");
+        await SceneManager.LoadSceneAsync("MainMenuScene");
+        await WaitForStableFrameRate();
 
         // Click the Settings button
         await Click(Name("SettingsButton"));
 
         // Wait for Settings panel to appear
-        await WaitFor(Name("SettingsPanel"), seconds: 5);
+        await WaitFor(Name("SettingsPanel"), timeout: 5);
 
         // Click Back to return
         await Click(Name("BackButton"));
 
         // Verify we're back at main menu
-        await WaitFor(Name("MainMenu"), seconds: 5);
+        await WaitFor(Name("MainMenu"), timeout: 5);
     }
 }
 ```
 
 ## Form Input Example
 
-Test that fills out a form:
+A test that fills out a form:
 
 ```csharp
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine.SceneManagement;
+using static ODDGames.BugpunchSdk.ActionExecutor;
+
 [TestFixture]
 public class FormTests
 {
     [Test]
     public async Task UserCanSubmitContactForm()
     {
-        await LoadScene("ContactScene");
+        await SceneManager.LoadSceneAsync("ContactScene");
 
         // Navigate to form
         await Click(Name("ContactUsButton"));
@@ -145,7 +155,7 @@ public class FormTests
         await Click(Name("SendButton"));
 
         // Verify success
-        await WaitFor(Text("Message sent!"), seconds: 10);
+        await WaitFor(Text("Message sent!"), timeout: 10);
     }
 }
 ```
@@ -178,26 +188,27 @@ public async Task Checkout_WithEmptyCart_ShowsWarning() { }
 public async Task CartTests() { }  // Does too many things
 ```
 
-### 3. Use Wait for Async UI
+### 3. Wait for Async UI
 
-Always wait for UI elements before interacting:
+Every action already waits (up to `DefaultSearchTime`, 10 s) for its target to appear and settle, so a click on a dialog button that is still animating in is safe. Add an explicit `WaitFor` when the *next* step depends on something that isn't the next action's target:
 
 ```csharp
-// Good
 await Click(Name("OpenDialogButton"));
-await WaitFor(Name("Dialog"), seconds: 5);
+await WaitFor(Name("Dialog"), timeout: 5);   // dialog must be fully open
 await Click(Name("ConfirmButton"));
-
-// Risky - dialog might not be ready
-await Click(Name("OpenDialogButton"));
-await Click(Name("ConfirmButton"));  // May fail if dialog hasn't appeared
 ```
 
 ## Setup and Teardown
 
-Use NUnit's setup attributes for common setup:
+Use NUnit's setup attributes for common setup. `CaptureUnobservedExceptions` records exceptions thrown by fire-and-forget tasks so a test can assert none happened:
 
 ```csharp
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using static ODDGames.BugpunchSdk.ActionExecutor;
+
 [TestFixture]
 public class GameplayTests
 {
@@ -206,42 +217,38 @@ public class GameplayTests
     {
         // Reset game state before each test
         PlayerPrefs.DeleteAll();
+        CaptureUnobservedExceptions = true;
+        ClearCapturedExceptions();
     }
 
     [TearDown]
     public void TearDown()
     {
-        // Clean up after each test
+        CaptureUnobservedExceptions = false;
     }
 
     [Test]
     public async Task SomeTest()
     {
-        await LoadScene("GameScene");
-        // Test code...
+        await SceneManager.LoadSceneAsync("GameScene");
+        await Click(Name("StartButton"));
+        Assert.IsEmpty(CapturedExceptions);
     }
 }
 ```
 
+To share this across fixtures, see the [[UIAutomationTestFixture]] base-class pattern.
+
 ## Debugging Tests
 
-Add logging to understand test flow:
+Every action writes `START` / `DONE` / `FAILED` lines to the Unity console, and searches log what they matched, so the console already shows the test flow. For a slower, more visible run:
 
 ```csharp
-[Test]
-public async Task LoginTest()
-{
-    Debug.Log("Starting login test");
-
-    await Click(Name("LoginButton"));
-    Debug.Log("Clicked login button");
-
-    await TextInput(Adjacent("Username:"), "testuser");
-    Debug.Log("Entered username");
-
-    // ...
-}
+DebugMode = true;          // 3x slower intervals + verbose search logging
+ShowInputOverlay = true;   // draw clicks, drags and touches on screen (on by default)
 ```
+
+When an action fails it throws `ActionExecutor.BugpunchTestFailureException` with the search description and timeout, which the Test Runner reports as the failure.
 
 ## Next Steps
 

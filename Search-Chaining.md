@@ -4,157 +4,118 @@ Combine multiple search conditions to precisely target UI elements.
 
 ## Overview
 
-Search conditions can be chained together using fluent syntax. All conditions must be satisfied for an element to match.
+Every chainable method returns the same `Search`, so conditions stack fluently. An element matches only if **all** conditions match.
 
 ```csharp
-// Chain multiple conditions
 var element = await Find<Button>(
-    Search.Name("Submit*")
+    Name("Submit*")
         .With<Button>(b => b.interactable)
         .HasParent("FormPanel")
 );
 ```
 
+Start a chain from any shortcut (`Name`, `Text`, `Type<T>`, … via `using static ODDGames.BugpunchSdk.ActionExecutor`) or from `new Search()`.
+
 ## Available Chain Methods
 
 | Method | Description |
 |--------|-------------|
-| `.With<T>(predicate)` | Filter by component condition |
-| `.HasParent(search)` | Match if immediate parent matches |
-| `.HasAncestor(search)` | Match if any ancestor matches |
-| `.HasChild(search)` | Match if any immediate child matches |
-| `.HasDescendant(search)` | Match if any descendant matches |
-| `.IncludeInactive()` | Include `SetActive(false)` GameObjects |
-| `.IncludeDisabled()` | Include disabled/non-interactable components |
+| `.Name` / `.Text` / `.Type` / `.Texture` / `.Path` / `.Tag` / `.Any` | Add another matching condition ([[Search Queries]]) |
+| `.Adjacent(text, dir)` / `.Near(text, dir?)` | Position relative to a text label ([[Search.Adjacent]], [[Search.Near]]) |
+| `.With<T>(predicate)` | Component condition |
+| `.Where(predicate)` | GameObject condition |
+| `.Interactable()` / `.Visible()` / `.RequiresReceiver(...)` | State and reachability ([[Search.Modifiers]], [[Search.Spatial]]) |
+| `.HasParent` / `.HasAncestor` / `.HasChild` / `.HasDescendant` / `.HasSibling` | Hierarchy ([[Search.Hierarchy]]) |
+| `.GetParent<T>()` / `.GetChild<T>()` | Has a component `T` above / below |
+| `.InRegion(...)` | Screen region ([[Search.Spatial]]) |
+| `.Not` | Negate the next condition |
+| `.Or(search)` | Either search matches |
+| `.IncludeInactive()` / `.IncludeOffScreen()` | Widen the candidate set ([[Availability Filtering]]) |
+| `.First()` / `.Last()` / `.Skip(n)` / `.Take(n)` / `.OrderBy…` | Ordering and selection ([[Search.Ordering]]) |
+| `.GetParent()` / `.GetChild(i)` / `.GetSibling(n)` | Return a relative instead of the match ([[Search.Hierarchy]]) |
 
 ## Hierarchy Methods
 
 ### HasParent
 
-Match if the immediate parent matches:
-
 ```csharp
-// Button with parent named "Toolbar"
-await Click(
-    Search.Type<Button>()
-        .HasParent("Toolbar")
-);
+// Button whose parent is named "Toolbar"
+await Click(Type<Button>().HasParent("Toolbar"));
 
-// Using full Search for parent
+// Full Search for the parent
 await Click(
-    Search.Name("Button")
-        .HasParent(Search.Name("Panel").With<CanvasGroup>(cg => cg.interactable))
+    Name("Button").HasParent(Name("Panel").With<CanvasGroup>(cg => cg.interactable))
 );
 ```
 
 ### HasAncestor
 
-Match if any ancestor (parent, grandparent, etc.) matches:
-
 ```csharp
-// Find buttons anywhere inside Settings hierarchy
-var settingsButtons = await FindAll<Button>(
-    Search.Type<Button>()
-        .HasAncestor("*Settings*")
-);
+var settingsButtons = await FindAll<Button>(Type<Button>().HasAncestor("*Settings*"));
 
-// Button under any panel with specific tag
-await Click(
-    Search.Text("Submit")
-        .HasAncestor(Search.Name("Form*"))
-);
+await Click(Type<Button>().HasAncestor(Name("Form*")));
 ```
 
 ### HasChild
 
-Match if any immediate child matches:
-
 ```csharp
-// Find panel that has a Submit button (by text content)
-var panelWithSubmit = await Find<RectTransform>(
-    Search.Name("*Panel")
-        .HasChild(Search.Text("Submit"))
-);
+// Panel with an immediate child showing "Submit"
+var panelWithSubmit = await Find<RectTransform>(Name("*Panel").HasChild(Text("Submit")));
 
-// Find buttons by text label (v1.0.38+)
-await Click(
-    new Search()
-        .HasChild(Search.Text("Play"))
-        .Type<Button>()
-);
+// Button by its text label
+await Click(Type<Button>().HasChild(Text("Play")));
 
-// Find container with specific child name
-await Click(
-    Search.Type<VerticalLayoutGroup>()
-        .HasChild("ImportantItem")
-);
+// Layout group with a child named "ImportantItem"
+await Click(Type<VerticalLayoutGroup>().HasChild("ImportantItem"));
 ```
 
 ### HasDescendant
 
-Match if any descendant (child, grandchild, etc.) matches:
-
 ```csharp
-// Find panel that contains a Button somewhere inside
 var panelWithButton = await Find<RectTransform>(
-    Search.Name("SettingsPanel")
-        .HasDescendant(Search.Type<Button>())
+    Name("SettingsPanel").HasDescendant(Type<Button>())
 );
 
-// Find form that has an error message
-await Wait(
-    Search.Name("LoginForm")
-        .HasDescendant(Search.Text("*Error*"))
-);
+await WaitFor(Name("LoginForm").HasDescendant(Text("*Error*")));
 ```
 
-## With<T> Predicate
-
-Add custom conditions based on component state:
+## With&lt;T&gt; Predicate
 
 ```csharp
-// Button must be interactable
-await Click(
-    Search.Text("Submit")
-        .With<Button>(b => b.interactable)
-);
+// Interactable button labelled "Submit"
+await Click(Type<Button>().HasChild(Text("Submit")).With<Button>(b => b.interactable));
 
-// Slider must have value > 0.5
-var slider = await Find<Slider>(
-    Search.Name("VolumeSlider")
-        .With<Slider>(s => s.value > 0.5f)
-);
+// Slider above 0.5
+var slider = await Find<Slider>(Name("VolumeSlider").With<Slider>(s => s.value > 0.5f));
 
-// InputField must be empty
+// Empty input next to a label
 await TextInput(
-    Search.Adjacent("Username:")
-        .With<TMP_InputField>(f => string.IsNullOrEmpty(f.text)),
+    Adjacent("Username:").With<TMP_InputField>(f => string.IsNullOrEmpty(f.text)),
     "newuser"
 );
-
-// Toggle must be on
-var enabledToggle = await Find<Toggle>(
-    Search.Text("Enable*")
-        .With<Toggle>(t => t.isOn)
-);
 ```
+
+`With<T>` looks for `T` on the matched object only — elements without a `T` don't match.
 
 ## Multiple Conditions
 
-Chain multiple conditions for complex filtering:
-
 ```csharp
-// Find a visible, interactable button in a specific panel
+// Interactable Play button under MainMenu whose CanvasGroup is visible
 var button = await Find<Button>(
-    Search.Text("Play")
+    Type<Button>()
+        .HasChild(Text("Play"))
         .HasAncestor("MainMenu")
-        .With<CanvasGroup>(cg => cg.alpha > 0)
-        .With<Button>(b => b.interactable)
+        .Where(go =>
+        {
+            var group = go.GetComponentInParent<CanvasGroup>();
+            return group == null || group.alpha > 0;
+        })
+        .Interactable()
 );
 
-// Find input field in form that's empty
+// Empty input in a form
 await TextInput(
-    Search.Type<TMP_InputField>()
+    Type<TMP_InputField>()
         .HasParent("RegistrationForm")
         .With<TMP_InputField>(f => string.IsNullOrEmpty(f.text)),
     "test@example.com"
@@ -163,26 +124,15 @@ await TextInput(
 
 ## Combining Search Types
 
-Start with any search method, then chain:
-
 ```csharp
-// ByName + hierarchy
-Search.Name("Button").HasParent("Panel")
-
-// ByText + ancestor
-Search.Text("Submit").HasAncestor("*Form*")
-
-// ByType + child check
-Search.Type<ScrollRect>().HasChild(Search.Name("Content"))
-
-// ByAdjacent + condition
-Search.Adjacent("Email:").With<TMP_InputField>(f => f.interactable)
-
-// Complex chain
-Search.Type<Button>()
+var a = Name("Button").HasParent("Panel");
+var b = Text("Submit").HasAncestor("*Form*");
+var c = Type<ScrollRect>().HasChild(Name("Content"));
+var d = Adjacent("Email:").With<TMP_InputField>(f => f.interactable);
+var e = Type<Button>()
     .HasAncestor("SettingsPanel")
-    .HasChild(Search.Text("Save"))
-    .With<Button>(b => b.interactable)
+    .HasChild(Text("Save"))
+    .Interactable();
 ```
 
 ## Practical Examples
@@ -190,76 +140,32 @@ Search.Type<Button>()
 ### Disambiguating Similar Elements
 
 ```csharp
-// Two panels both have "Title" - specify which by parent
-await Click(Search.Text("Title").HasParent("SettingsPanel"));
-await Click(Search.Text("Title").HasParent("ProfilePanel"));
-```
-
-### Finding Elements in Specific Context
-
-```csharp
-// Only click Submit if it's in the LoginForm
-await Click(
-    Search.Text("Submit")
-        .HasAncestor("LoginForm")
-);
-```
-
-### Verifying Hierarchy Structure
-
-```csharp
-// Find panel that has both Header and Content children
-var panel = await Find<RectTransform>(
-    Search.Name("*Panel")
-        .HasChild("Header")
-        .HasChild("Content")
-);
+await Click(Text("Title").HasParent("SettingsPanel"));
+await Click(Text("Title").HasParent("ProfilePanel"));
 ```
 
 ### Form Validation
 
 ```csharp
-// Submit only clickable when form is valid
-await Wait(
-    Search.Text("Submit")
-        .HasAncestor("Form")
-        .With<Button>(b => b.interactable),
-    seconds: 10
-);
-await Click("Submit");
-```
-
-### Finding Empty Fields
-
-```csharp
-// Find the first empty input field in registration form
-var emptyField = await Find<TMP_InputField>(
-    Search.Type<TMP_InputField>()
-        .HasAncestor("RegistrationForm")
-        .With<TMP_InputField>(f => string.IsNullOrEmpty(f.text))
-);
+// Wait up to 10 s for Submit to become clickable, then click it
+var submit = Type<Button>().HasChild(Text("Submit")).HasAncestor("Form").Interactable();
+await WaitFor(submit, 10f);
+await Click(submit);
 ```
 
 ### Checking Hidden Elements
 
 ```csharp
-// Verify modal exists but is hidden
-var modal = await Find<RectTransform>(
-    Search.Name("ConfirmModal")
-        .IncludeInactive()
-);
+var modal = await Find<RectTransform>(Name("ConfirmModal").IncludeInactive());
 Assert.IsFalse(modal.gameObject.activeInHierarchy);
 ```
 
-## Order of Conditions
+## Evaluation Order
 
-The framework evaluates conditions in this order:
-
-1. Base search (ByName, ByText, etc.) finds candidates
-2. Hierarchy conditions (HasParent, HasAncestor, etc.) filter by structure
-3. `IncludeInactive` / `IncludeDisabled` filters by availability
-4. `With<T>` predicates filter remaining candidates
-5. First matching element is returned
+- Conditions are tested in the order you chain them, stopping at the first that fails, so put cheap, selective ones (`Name`, `Type<T>`) before expensive ones (`HasDescendant`, `Any`, `Adjacent`).
+- `IncludeInactive()` / `IncludeOffScreen()` are not conditions: they widen which objects are considered and can go anywhere in the chain.
+- Ordering, `Skip`/`Take`/`First`/`Last` and navigation run after matching, in a fixed order — see [[Search.Ordering]].
+- `Find` returns the first result once the result list has been stable for three frames.
 
 ## Related Pages
 

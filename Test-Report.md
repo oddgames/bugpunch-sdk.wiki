@@ -1,42 +1,61 @@
 # Test Report (Diagnostics)
 
-`TestReport` automatically captures rich diagnostic data during test sessions. On test failure, it packages screenshots, video recordings, hierarchy snapshots, console logs, and action timelines into a `.zip` archive for debugging.
+> **Availability (v0.8.227):** the diagnostic session recorder, `TestReport`, is `internal` to the SDK. It is started by the SDK's own test fixture, which is not part of the package, and consumer test assemblies can't start a session. Your tests still get full action logging in the console (below), `Screenshot()`, and NUnit's normal results — but no session zip, video or auto-upload. This page describes what a session contains for when it is exposed.
 
-## How It Works
+## What You Get Today
 
-When a test runs via `UIAutomationTestFixture`:
+### Action Logging
 
-1. **Session starts** in `SetUp()` — begins video recording, hooks console output
-2. **During the test** — captures hierarchy snapshots and screenshots at action start/failure events
-3. **Session ends** in `TearDown()` — stops recording, packages everything into a `.zip`
-4. **On failure** — the zip is retained; on pass it is deleted (unless `UploadPasses` is enabled)
+Every action logs to the Unity console as it runs, whether or not a session is active:
 
-## Diagnostic Data Captured
+- `START` when an action begins
+- `COMPLETE` with the result (e.g. the element that was clicked)
+- `WARN` for soft failures (e.g. `Find<T>(…, throwIfMissing: false)` that found nothing)
+- `FAILED` — logged with `Debug.LogError` — followed by `BugpunchTestFailureException`
+
+Set `ActionExecutor.DebugMode = true` for more verbose search logging and slower action pacing.
+
+### Screenshots
+
+```csharp
+// Saved to Application.persistentDataPath; returns the full path
+string path = await Screenshot("after_login");
+string auto = await Screenshot(); // screenshot_<utc timestamp>.png
+```
+
+### Snapshot
+
+```csharp
+await Snapshot();             // Full depth
+await Snapshot(maxDepth: 3);  // Limited depth
+```
+
+`Snapshot()` records a detailed hierarchy snapshot into the active diagnostic session. With no session (the consumer case today) it logs a `WARN: no active diagnostic session` and does nothing else.
+
+## Diagnostic Sessions
+
+When a session is active (the SDK's internal fixture starts one in `SetUp` and ends it in `TearDown`), it captures:
 
 | Data | Description |
 |------|-------------|
-| `recording.mp4` | Full video of the test at 15 FPS, 1280x720 |
-| `video_timestamps.csv` | Per-frame session timestamps for video sync (see below) |
-| `screenshot_*.png` | Screenshots at action start and failure points |
-| `hierarchy_*.json` | Full scene hierarchy with screen-space bounds |
-| `session.json` | Structured timeline: events, logs, metadata |
-| `log.txt` | Plain text Unity console output |
-| `persistent_data/` | `Application.persistentDataPath` contents (on failure, optional) |
+| `recording.mp4` | Video of the test (1280x720, 15 FPS) |
+| `video_timestamps.csv` | `frameIndex,sessionTime` per rendered frame, for video/log sync |
+| `screenshot_*.png` | Screenshots at action and failure points |
+| `hierarchy_*.json` | Scene hierarchy with screen-space bounds |
+| `session.json` | Timeline of actions and logs, plus metadata |
+| `log.txt` | Plain-text console output |
+| `persistent_data/` | `Application.persistentDataPath` contents, on failure (optional) |
 
-## Session JSON Structure
+Sessions are packed into zips under `Application.temporaryCachePath/UIAutomation_Diagnostics/`.
 
-The `session.json` file contains:
+### session.json
 
-- **events** — Action timeline with type, message, timestamp, hierarchy/screenshot references, caller source location
-- **logs** — All Unity console output (Debug.Log, warnings, errors, exceptions) plus action events with custom log types
-- **metadata** — Git branch/commit, app version, platform, machine name, screen resolution
-- **videoDuration** — Duration of the recorded video
-- **videoStartOffset** — Seconds between session start and recording start (for video-to-log sync)
-- **videoTimestampsFile** — Filename of the frame timestamp CSV sidecar
+- **events** — action timeline: type, message, timestamp, hierarchy/screenshot references, caller file and line
+- **logs** — all console output plus action events (log types below)
+- **metadata** — Git/Plastic branch and commit, app version, platform, machine name, resolution
+- **videoDuration**, **videoStartOffset**, **videoTimestampsFile** — for syncing video to the timeline (`videoTime = sessionTime - videoStartOffset`)
 
-## Log Types
-
-Console entries use extended log types beyond Unity's built-in set:
+### Log Types
 
 | Value | Type | Description |
 |-------|------|-------------|
@@ -47,88 +66,21 @@ Console entries use extended log types beyond Unity's built-in set:
 | 4 | Exception | `Debug.LogException` |
 | 5 | Screenshot | Screenshot capture event |
 | 6 | Snapshot | Hierarchy snapshot event |
-| 7 | ActionStart | Test action started |
-| 8 | ActionSuccess | Test action completed successfully |
-| 9 | ActionWarn | Test action warning |
-| 10 | ActionFailure | Test action failed |
+| 7 | ActionStart | Action started |
+| 8 | ActionSuccess | Action completed |
+| 9 | ActionWarn | Action warning |
+| 10 | ActionFailure | Action failed |
 
-## Hierarchy Snapshots
+### Hierarchy Snapshots
 
-Hierarchy snapshots capture every GameObject in the scene with:
+Each snapshot records every GameObject with name, active state, path and instance ID; screen-space bounds for UI and projected bounds for 3D renderers; depth ordering; the camera view-projection matrix; and component annotations (Button, Toggle, Slider, Text, Image, …). Detailed snapshots from `Snapshot()` also record property values such as text, colors, font sizes and interactable state.
 
-- Name, active state, path, instance ID
-- Screen-space bounds (x, y, w, h) for UI elements
-- World-space AABB bounds for 3D objects with Renderers (projected client-side using the VP matrix)
-- Depth ordering (camera distance for 3D, canvas sort order for UI)
-- Camera view-projection matrix for client-side 3D→screen coordinate conversion
-- Component annotations (Button, Toggle, Slider, Text, Image, etc.)
-- Child count and nested children structure
+### Persistent Data Capture
 
-**Detailed snapshots** (via `Snapshot()`) additionally capture component property values: text content, colors, font sizes, interactable states, layout settings, and more.
-
-## Manual Snapshot
-
-Capture a detailed hierarchy snapshot at any point during a test:
-
-```csharp
-await Snapshot();          // Full depth
-await Snapshot(maxDepth: 3); // Limited depth
-```
-
-## Persistent Data Capture
-
-When enabled (default: on), `Application.persistentDataPath` contents are included in the diagnostic zip on test failure. This captures save files, player prefs, logs, etc.
-
-- **Max depth**: 3 directory levels
-- **Max size**: 50 MB total
-- Configure via **Edit > Project Settings > UI Automation > Capture Persistent Data on Failure**
-- Or programmatically: `TestReport.CapturePersistentData = false;`
-
-## Diagnostic Session Files
-
-Sessions are stored as zip archives in `Application.temporaryCachePath/UIAutomation_Diagnostics/`.
-
-```csharp
-// Get all diagnostic session zip paths
-var sessions = TestReport.GetDiagnosticsFolders();
-```
-
-## Custom Metadata
-
-Add project-specific metadata to diagnostic sessions:
-
-```csharp
-TestReport.MetadataCallback = () => new Dictionary<string, string>
-{
-    { "buildNumber", "123" },
-    { "environment", "staging" }
-};
-```
-
-## VCS Auto-Detection
-
-TestReport automatically detects Git or Plastic SCM branch and commit:
-
-```csharp
-// Disable auto-detection if needed
-TestReport.AutoDetectVCS = false;
-```
-
-## Video Timestamp Sync
-
-Video recordings may not start at exactly session time zero and can drift due to encoder stalls. To enable accurate video-to-log synchronization, each session includes:
-
-**`videoStartOffset`** — The offset (in seconds) between when the test session started and when the recorder began capturing frames. The web viewer uses this to map between session timestamps and video playback position:
-
-```
-videoTime = sessionTime - videoStartOffset
-sessionTime = videoTime + videoStartOffset
-```
-
-**`video_timestamps.csv`** — A per-game-frame sidecar file that records the session-relative wall-clock time for every frame rendered while the recorder was active. Format: `frameIndex,sessionTime` (no header, times in seconds). This allows detection of encoder stalls or dropped frames where video time diverges from session time.
+On failure, `Application.persistentDataPath` (up to 3 directory levels, 50 MB total) is added to the zip. Toggle it in **Edit > Project Settings > UI Automation > Capture Persistent Data on Failure**.
 
 ## See Also
 
-- [[Server Integration]] — Auto-upload sessions to a server
-- [[UIAutomationTestFixture]] — Base test class
-- [[Test Actions]] — Actions that generate diagnostic events
+- [[Server Integration]] — uploading sessions to a server
+- [[UIAutomationTestFixture]] — test base class and why it isn't shipped
+- [[Test Actions]] — actions that generate diagnostic events
